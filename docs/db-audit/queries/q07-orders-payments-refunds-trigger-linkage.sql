@@ -26,6 +26,7 @@ SELECT
   (t.tgtype & 4) = 4 AS fires_on_insert,
   (t.tgtype & 16) = 16 AS fires_on_update,
   (t.tgtype & 8) = 8 AS fires_on_delete,
+  (t.tgtype & 32) = 32 AS fires_on_truncate,
   t.tgdeferrable AS is_deferrable,
   t.tginitdeferred AS initially_deferred,
   pn.nspname AS function_schema,
