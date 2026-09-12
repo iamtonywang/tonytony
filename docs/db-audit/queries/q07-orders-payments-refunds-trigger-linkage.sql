@@ -2,11 +2,11 @@
 -- PURPOSE: orders/payments/refunds integrity trigger linkage metadata
 -- DEPENDENCY: Q06
 -- ARTIFACT_FORMAT: FORMAT_B
--- STAGE: MINIMAL_SEMANTIC_FIX_ONLY_NOT_HARDENED
+-- STAGE: HARDENED_STATIC_VERIFIED_NOT_LIVE_EXECUTED
 -- READ_ONLY: true
 -- USER_SELECTED_PATH: docs/db-audit/queries/q07-orders-payments-refunds-trigger-linkage.sql
 -- PATH_SELECTION_SOURCE: EXPLICIT_USER_ARCHITECTURAL_DECISION
--- FUTURE_HARDENING_CHANGE_UNIT_COUNT: 7
+-- FUTURE_HARDENING_CHANGE_UNIT_COUNT: 0
 -- LIVE_DB_EXECUTION_REQUIRES_SEPARATE_APPROVAL: true
 -- BEGIN_Q07_SQL
 SELECT
@@ -32,17 +32,17 @@ SELECT
   p.oid AS function_oid,
   p.proname AS function_name,
   pg_catalog.pg_get_function_identity_arguments(p.oid) AS function_identity_arguments,
-  format(
+  pg_catalog.format(
     '%I.%I(%s)',
     pn.nspname,
     p.proname,
     pg_catalog.pg_get_function_identity_arguments(p.oid)
   ) AS function_identity
-FROM pg_trigger t
-JOIN pg_class c ON c.oid = t.tgrelid
-JOIN pg_namespace n ON n.oid = c.relnamespace
-JOIN pg_proc p ON p.oid = t.tgfoid
-JOIN pg_namespace pn ON pn.oid = p.pronamespace
+FROM pg_catalog.pg_trigger t
+JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_catalog.pg_proc p ON p.oid = t.tgfoid
+JOIN pg_catalog.pg_namespace pn ON pn.oid = p.pronamespace
 WHERE NOT t.tgisinternal
   AND n.nspname = 'public'
   AND c.relname IN ('orders', 'payments', 'refunds')
@@ -56,5 +56,5 @@ WHERE NOT t.tgisinternal
       'trg_validate_orders_refunds_integrity'
     )
   )
-ORDER BY c.relname, t.tgname, function_identity
+ORDER BY c.relname, t.tgname, function_identity;
 -- END_Q07_SQL
