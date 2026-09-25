@@ -1,4 +1,3 @@
-BEGIN;
 
 ALTER TABLE public.orders
   ADD COLUMN idempotency_key text,
@@ -510,4 +509,3 @@ GRANT EXECUTE ON FUNCTION public.create_order_atomic(
   boolean
 ) TO authenticated;
 
-COMMIT;
