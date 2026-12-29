@@ -475,7 +475,7 @@ function paymentModule() {
 }
 const intent = { orderId: "ORD-1700000000000-00A9ZX", amount: 1900, paymentKey: "fixture_key" };
 const paid = { ...intent, totalAmount: 1900, balanceAmount: 1900, status: "DONE", type: "NORMAL",
-  currency: "KRW", mid: "fixture", method: "카드", approvedAt: "2026-01-02T00:00:00Z" };
+  currency: "KRW", mId: "fixture", method: "카드", approvedAt: "2026-01-02T00:00:00Z" };
 test("unconfigured payments stop before provider or privileged DB access", async () => {
   for (const mode of ["prepare", "confirm"]) {
     const r = await paymentModule().handlePayment({}, mode);
@@ -485,7 +485,7 @@ test("unconfigured payments stop before provider or privileged DB access", async
 });
 test("receipt mismatch, refusal, reversal and incomplete approval never mark paid", async () => {
   const { settle } = paymentModule();
-  for (const patch of [{ currency: "USD" }, { totalAmount: 1 }, { balanceAmount: 100 }, { mid: "other" },
+  for (const patch of [{ currency: "USD" }, { totalAmount: 1 }, { balanceAmount: 100 }, { mId: "other" }, { mId: undefined, mid: "fixture" },
     { status: "ABORTED" }, { paymentKey: "other" }, { orderId: "other" }, { status: "CANCELED" },
     { status: "IN_PROGRESS" }, { approvedAt: null }, { type: "BILLING" }, { method: "TRANSFER" }]) {
     const actions = [];
@@ -596,7 +596,7 @@ test("lost refund response triggers lookup only; prior cancellation is not repea
 test("partial, reversed, inconsistent or foreign evidence cannot complete a refund", async () => {
   const { reconcile } = operations();
   const line = cancelled.cancels[0];
-  for (const patch of [{ mid:"other" }, { currency:"USD" }, { orderId:"x" }, { paymentKey:"wrong" },
+  for (const patch of [{ mId:"other" }, { currency:"USD" }, { orderId:"x" }, { paymentKey:"wrong" },
     { totalAmount:1 }, { balanceAmount:1 }, { status:"PARTIAL_CANCELED" }, { cancels:[line,line] },
     { cancels:[{ ...line, cancelAmount:1 }] }, { cancels:[{ ...line, cancelStatus:"ABORTED" }] },
     { cancels:[{ ...line, transactionKey:"" }] }]) {

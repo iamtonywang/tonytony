@@ -56,7 +56,7 @@ async function recover(job: Job, merchant: string, secret: string, rpc: Rpc) {
     return await rpc("direct_post_verified_v1", { ...params, p_at: raw.approvedAt, p_ref: null }) === "paid";
   }
   const p = raw as Record<string, unknown> | null;
-  if (!p || p.mid !== merchant || p.orderId !== orderId || p.paymentKey !== paymentKey ||
+  if (!p || p.mId !== merchant || p.orderId !== orderId || p.paymentKey !== paymentKey ||
       p.currency !== "KRW" || p.totalAmount !== amount || p.type !== "NORMAL" ||
       (p.method !== "카드" && p.method !== "CARD") || p.approvedAt !== null ||
       (p.cancels != null && (!Array.isArray(p.cancels) || p.cancels.length)) ||

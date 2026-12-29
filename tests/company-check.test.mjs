@@ -16,7 +16,7 @@ const host="https://www.iamtonywang.com";
 function fixture() {
   const exports={}, calls=[], saved=[];
   const job={orderId:"ORD-1570000000000-TESTAB",paymentKey:null,amount:2100,ticket:"t"};
-  const state={status:"DONE",balanceAmount:2100,paymentKey:"fixture",mid:"shop",orderId:job.orderId,
+  const state={status:"DONE",balanceAmount:2100,paymentKey:"fixture",mId:"shop",orderId:job.orderId,
     totalAmount:2100,type:"NORMAL",currency:"KRW"};
   const env={VERCEL_ENV:"production",TOSS_MID:"shop",TOSS_LIVE_ENABLED:"true",TOSS_SECRET_KEY:"live_sk_fixture",CRON_SECRET:secret};
   const db={rpc:async (fn,body)=>{
@@ -50,7 +50,7 @@ test("PG order check is observation-only and rejects unmatched evidence",async()
   Object.assign(f.state,{status:"CANCELED",balanceAmount:0});await f.run();
   Object.assign(f.state,{status:"PARTIAL_CANCELED",balanceAmount:400});await f.run();
   f.job.paymentKey="other";await f.run();
-  f.job.paymentKey="fixture";f.state.mid="wrong";await f.run();
+  f.job.paymentKey="fixture";f.state.mId="wrong";await f.run();
   assert.deepEqual(f.saved,["DONE","CANCELED","PARTIAL_CANCELED","INVALID","INVALID"]);
   assert.deepEqual(f.calls,Array(5).fill(["https://api.tosspayments.com/v1/payments/orders/"+f.job.orderId,"GET"]));
 });

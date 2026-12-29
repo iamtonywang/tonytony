@@ -11,7 +11,7 @@ type Transition = (action: "claim" | "record", approvedAt?: string) => Promise<s
 export function matches(result: unknown, expected: Intent, merchant: string): result is { approvedAt: string } {
   if (!result || typeof result !== "object") return false;
   const p = result as Record<string, unknown>;
-  return p.mid === merchant && p.orderId === expected.orderId && p.paymentKey === expected.paymentKey
+  return p.mId === merchant && p.orderId === expected.orderId && p.paymentKey === expected.paymentKey
     && p.currency === "KRW" && p.totalAmount === expected.amount && p.balanceAmount === expected.amount
     && p.status === "DONE" && p.type === "NORMAL" && (p.method === "카드" || p.method === "CARD")
     && (p.cancels == null || (Array.isArray(p.cancels) && !p.cancels.length))

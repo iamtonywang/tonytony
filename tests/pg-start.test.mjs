@@ -36,7 +36,7 @@ function fixture(overrides = {}, claim = "confirm") {
   const fetch = async (_, opts) => {
     calls.push(opts.method);
     return Response.json({...intent, status:"DONE", currency:"KRW", method:"CARD", type:"NORMAL",
-      totalAmount:intent.amount, balanceAmount:intent.amount, mid:env.TOSS_MID, approvedAt:"2026-01-01T00:00:00Z"});
+      totalAmount:intent.amount, balanceAmount:intent.amount, mId:env.TOSS_MID, approvedAt:"2026-01-01T00:00:00Z"});
   };
   for (const [name, code] of scripts) {
     const exports = {};

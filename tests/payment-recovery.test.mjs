@@ -15,7 +15,7 @@ const token = "fixture_".repeat(5);
 const item = { orderId: "ORD-1700000000000-00A9ZX", paymentKey: "pk_fixture", amount: 1200,
   member: "9007199254740995", refundActor: null, version: null };
 const paid = { orderId: item.orderId, paymentKey: item.paymentKey, totalAmount: 1200, balanceAmount: 1200,
-  currency: "KRW", mid: "fixture", method: "카드", type: "NORMAL", status: "DONE", approvedAt: "2026-01-01T12:00:00Z" };
+  currency: "KRW", mId: "fixture", method: "카드", type: "NORMAL", status: "DONE", approvedAt: "2026-01-01T12:00:00Z" };
 
 function fixture() {
   const env = { VERCEL_ENV: "production", TOSS_LIVE_ENABLED: "true", TOSS_MID: "fixture",
@@ -111,7 +111,7 @@ test("timeouts and failed commits recover by authenticated scan without second c
   assert.equal(f.requests.length,3);assert.ok(f.requests.every(r=>r[1]==="GET"));
 });
 test("unverified or ambiguous results never close a claim",async()=>{
-  for (const patch of [{mid:"other"},{paymentKey:"other"},{totalAmount:1},{status:"IN_PROGRESS"},
+  for (const patch of [{mId:"other"},{paymentKey:"other"},{totalAmount:1},{status:"IN_PROGRESS"},
     {status:"ABORTED"},{status:"CANCELED"},{status:"PARTIAL_CANCELED"},{cancels:[{}]}]){
     const f=fixture();f.provider={...paid,...patch};
     assert.equal((await f.send()).status,503);assert.equal(f.calls.length,2);

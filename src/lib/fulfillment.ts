@@ -11,7 +11,7 @@ type Gateway = (operation: "lookup" | "cancel", claim: Claim) => Promise<unknown
 function original(raw: unknown, claim: Claim, merchant: string) {
   if (!raw || typeof raw !== "object") return null;
   const p = raw as Record<string, unknown>;
-  if (p.mid !== merchant || p.paymentKey !== claim.paymentKey || p.orderId !== claim.orderId ||
+  if (p.mId !== merchant || p.paymentKey !== claim.paymentKey || p.orderId !== claim.orderId ||
       p.type !== "NORMAL" || !["카드", "CARD"].includes(String(p.method)) ||
       p.totalAmount !== claim.amount || p.currency !== "KRW") return null;
   return p;

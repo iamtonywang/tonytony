@@ -14,7 +14,7 @@ async function observe(job:Job, secret:string, merchant:string) {
   });
   if (!res.ok) return "UNKNOWN";
   const p = await res.json();
-  if (!p || p.orderId!==job.orderId || p.mid!==merchant || !p.paymentKey ||
+  if (!p || p.orderId!==job.orderId || p.mId!==merchant || !p.paymentKey ||
       (job.paymentKey && p.paymentKey!==job.paymentKey) || p.currency!=="KRW" ||
       p.totalAmount!==job.amount || p.type!=="NORMAL" ||
       !["DONE","CANCELED","PARTIAL_CANCELED","EXPIRED","ABORTED"].includes(p.status) ||
