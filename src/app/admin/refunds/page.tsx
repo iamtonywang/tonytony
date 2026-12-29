@@ -1,10 +1,12 @@
+import { getLanguage } from "@/lib/languageServer";
 import { redirect } from "next/navigation";
 import { records } from "../_server/records";
 import Records from "../Records";
 
 export default async function Page() {
+  const ko = (await getLanguage()) === "ko";
   const access = await records("refunds", "access");
   if (access.state === "denied") redirect("/admin");
-  if (access.state !== "ok") return <p role="alert">조회 권한을 확인하지 못했습니다. 다시 시도해 주세요.</p>;
+  if (access.state !== "ok") return <p role="alert">{ko ? "조회 권한을 확인하지 못했습니다. 다시 시도해 주세요." : "Could not verify access. Please try again."}</p>;
   return <Records area="refunds" />;
 }

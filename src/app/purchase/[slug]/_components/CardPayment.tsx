@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/lib/language";
+
 import { useEffect, useState } from "react";
 
 type Sdk = (key: string) => {
@@ -39,6 +41,7 @@ async function prepare(orderId: string) {
 }
 
 export default function CardPayment({ orderId, resume = false }: { orderId: string; resume?: boolean }) {
+  const ko = useLanguage() === "ko";
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState<string | null>(resume ? null : orderId);
@@ -52,7 +55,7 @@ export default function CardPayment({ orderId, resume = false }: { orderId: stri
     });
     return () => { active = false; };
   }, [orderId, resume]);
-  if (ready !== orderId) return <p role="status">결제 상태 확인 중입니다. 다시 결제하지 말고 잠시 후 주문 내역을 확인해 주세요.</p>;
+  if (ready !== orderId) return <p role="status">{ko ? "결제 상태 확인 중입니다. 다시 결제하지 말고 잠시 후 주문 내역을 확인해 주세요." : "We are checking your payment. Do not pay again. Check your orders shortly."}</p>;
   async function start() {
     if (busy) return;
     setBusy(true);
@@ -66,13 +69,13 @@ export default function CardPayment({ orderId, resume = false }: { orderId: stri
       const sdk = await loadToss();
       await sdk(data.clientKey).payment({ customerKey: data.customerKey }).requestPayment({
         method: "CARD", amount: { currency: "KRW", value: data.amount },
-        orderId, orderName: "TONYWANG 상품 구매",
+        orderId, orderName: (ko ? "TONYWANG 상품 구매" : "TONYWANG purchase"),
         successUrl: location.origin + "/payments/success", failUrl: location.origin + "/payments/fail",
       });
     } catch {
-      setMessage("결제창이 종료되었습니다. 주문 내역을 확인해 주세요.");
+      setMessage((ko ? "결제창이 종료되었습니다. 주문 내역을 확인해 주세요." : "The payment window closed. Check your orders."));
     } finally { setBusy(false); }
   }
-  return <div><button type="button" disabled={busy} onClick={start}>카드 결제</button>
+  return <div><button type="button" disabled={busy} onClick={start}>{ko ? "카드 결제" : "Pay by card"}</button>
     <p role="status">{message}</p></div>;
 }

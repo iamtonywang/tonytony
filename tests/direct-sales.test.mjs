@@ -56,7 +56,7 @@ function fixture(status = "active", admin = null, authFlags = {}) {
           pending: rows[area].filter(r => r.order_status === "pending" || r.refund_status === "requested").length };
         return { data: { state: "ok", data } };
       }
-      if (name === "is_shop_owner_v1") return {data:rows.owner ?? true};
+      if (name === "is_shop_owner_v1") return {data:rows.owner ?? !!admin, error:rows.ownerError};
       assert.equal(name, "admin_dashboard_site_visit_stats");
       return { data: null };
     },
@@ -144,7 +144,7 @@ for (const status of ["guest", "blocked", "withdrawn", "active"]) {
     const { load, reads, writes, order } = fixture(status);
     const active = status === "active";
     const header = await load("@/components/sections/Header/_server/getHeaderSession").getHeaderSession();
-    assert.deepEqual({ ...header }, { isLoggedIn: active });
+    assert.deepEqual({ ...header }, { isLoggedIn: active, isAdmin: false });
     const res = await load("@/app/api/auth/session/route").GET();
     assert.deepEqual(await res.json(), { authenticated: active });
     const my = await load("@/app/mypage/_server/getMyPageSummary").getMyPageSummary();
@@ -220,6 +220,19 @@ test("unbound super admin has no store access", async () => {
   const {load, rows} = fixture("active", "active");
   rows.owner = false;
   assert.equal((await load(adminPath+"getAdminSession").getAdminSession()).isAdmin, false);
+});
+test("header exposes only session flags and follows the dashboard's owner check", async () => {
+  for (const [admin, owner, ownerError, expected] of [
+    ["active",true,null,true], ["active",false,null,false], ["active",true,{},false],
+    ["inactive",true,null,false], [null,false,null,false], [null,true,null,false],
+  ]) {
+    const {load, rows, reads} = fixture("active", admin);
+    Object.assign(rows, { owner, ownerError });
+    const header = await load("@/components/sections/Header/_server/getHeaderSession").getHeaderSession();
+    assert.deepEqual({...header}, {isLoggedIn:true, isAdmin:expected});
+    if (!owner || ownerError) assert.ok(!reads.includes("admins"));
+    assert.equal((await load(adminPath+"getAdminSession").getAdminSession()).isAdmin, expected);
+  }
 });
 test("U10 and dashboard totals", async () => {
   const { load, rows, reads } = fixture("active", "active");
@@ -378,7 +391,7 @@ test("double click, lost response and reload preserve one request key", async ()
     if (props.onLookupResult) selectAddress = props.onLookupResult;
     return null;
   };
-  const require = id => id === "react" ? react : id === "react/jsx-runtime" ? { jsx, jsxs: jsx } : { default: {} };
+  const require = id => id === "@/lib/language" ? { useLanguage: () => "ko" } : id === "react" ? react : id === "react/jsx-runtime" ? { jsx, jsxs: jsx } : { default: {} };
   const exports = {};
   const fileName = "src/app/purchase/[slug]/_components/PurchasePageClient.tsx";
   const js = ts.transpileModule(readFileSync(fileName, "utf8"), {

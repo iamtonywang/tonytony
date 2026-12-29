@@ -16,14 +16,15 @@ export const getAdminSession = cache(async (): Promise<AdminSession> => {
   if (!authenticated) return denied;
   try {
     const db = await getSupabaseServerReadonlyClient();
+    // The shared header must not query the staff table for ordinary members.
+    const owner = await db.rpc("is_shop_owner_v1");
+    if (owner.error || owner.data !== true) return denied;
     const { data, error } = await db.from("admins")
       .select("admin_status, admin_role")
       .eq("user_id", userId)
       .maybeSingle();
     if (error || data?.admin_status !== "active" ||
         data.admin_role !== "super_admin") return denied;
-    const owner = await db.rpc("is_shop_owner_v1");
-    if (owner.error || owner.data !== true) return denied;
     return { authenticated, loginId, isAdmin: true, adminRole: data.admin_role };
   } catch {
     return denied;

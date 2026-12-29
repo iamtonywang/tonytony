@@ -1,5 +1,7 @@
 "use client";
 
+import { authMessage } from "./authMessage";
+import { Copy, useLanguage } from "@/lib/language";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { accountLink } from "@/lib/productReturn";
@@ -12,6 +14,7 @@ function validateBasicPhone(phone: string): boolean {
 }
 
 export default function SignupForm({destination}: {destination: string}) {
+  const ko = useLanguage() === "ko";
   const router = useRouter();
   const navigateTimerRef = useRef<number | null>(null);
 
@@ -104,14 +107,14 @@ export default function SignupForm({destination}: {destination: string}) {
         <main>
           <div className={styles.headerText}>
             <h1 className={styles.brand}>TONYWANG</h1>
-            <p className={styles.sub}>Plant Cell Genetic Protein Laboratory</p>
-            <p className={styles.sub}>Molecular Bio-Bio Technology</p>
-            <p className={styles.desc}>Hi, I wish you all the best for being my friend</p>
+            <p className={styles.sub}><Copy en="Plant Cell Genetic Protein Laboratory" ko="식물세포 유전자 단백질 연구소" /></p>
+            <p className={styles.sub}><Copy en="Molecular Bio-Bio Technology" ko="분자 생명공학" /></p>
+            <p className={styles.desc}><Copy en="Hi, I wish you all the best for being my friend" ko="만나서 반갑습니다. 당신의 행복을 기원합니다." /></p>
           </div>
           <form className={styles.form} onSubmit={onSubmit}>
             <div>
               <label htmlFor="login_id" className={styles.centerText}>
-                Login ID
+                <Copy en="Login ID" ko="로그인 아이디" />
               </label>
               <input
                 id="login_id"
@@ -126,7 +129,7 @@ export default function SignupForm({destination}: {destination: string}) {
 
             <div>
               <label htmlFor="password" className={styles.centerText}>
-                Password
+                <Copy en="Password" ko="비밀번호" />
               </label>
               <input
                 id="password"
@@ -141,7 +144,7 @@ export default function SignupForm({destination}: {destination: string}) {
 
             <div>
               <label htmlFor="phone" className={styles.centerText}>
-                Phone
+                <Copy en="Phone" ko="휴대전화 번호" />
               </label>
               <input
                 id="phone"
@@ -155,18 +158,18 @@ export default function SignupForm({destination}: {destination: string}) {
             </div>
 
             {error ? (
-              <p role="alert" style={{ color: "crimson" }}>
-                {error}
+              <p role="alert" style={{ color: "#fff", background: "#612432" }}>
+                {ko ? error : authMessage(error)}
               </p>
             ) : null}
-            {success ? <p style={{ color: "green" }}>{success}</p> : null}
+            {success ? <p style={{ color: "#e5ffdc" }}>{ko ? success : authMessage(success)}</p> : null}
 
             <p style={{fontSize:14,lineHeight:1.6,textAlign:"center"}}>
-              가입 전 <a href="/terms" target="_blank" rel="noopener noreferrer"><u>이용약관</u></a>과{" "}
-              <a href="/privacy" target="_blank" rel="noopener noreferrer"><u>개인정보처리방침</u></a>을 확인해 주세요.
+              <Copy en="Before signing up, please read our" ko="가입 전" /> <a href="/terms" target="_blank" rel="noopener noreferrer"><u><Copy en="Terms of Use" ko="이용약관" /></u></a><Copy en=" and" ko="과" />{" "}
+              <a href="/privacy" target="_blank" rel="noopener noreferrer"><u><Copy en="Privacy Policy" ko="개인정보처리방침" /></u></a><Copy en="." ko="을 확인해 주세요." />
             </p>
             <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Submitting..." : "Sign Up"}
+              {isSubmitting ? (ko ? "처리 중…" : "Submitting…") : (ko ? "회원가입" : "Sign up")}
             </button>
           </form>
         </main>

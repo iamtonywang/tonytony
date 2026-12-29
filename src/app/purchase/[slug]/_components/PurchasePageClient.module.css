@@ -8,7 +8,9 @@
 
 .inner {
   width: 100%;
-  max-width: 320px;
+  max-width: 520px;
+  padding: 40px 20px;
+  overflow-wrap: anywhere;
   margin: 0 auto;
 }
 
@@ -219,9 +221,10 @@
   border-bottom: 1px solid #ffffff;
 }
 
-.section button {
+.inner button {
   margin-top: 12px;
   width: 100%;
+  min-height: 44px;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.6);
   color: #ffffff;
@@ -229,6 +232,13 @@
   cursor: pointer;
 }
 
-.section button:hover {
+.inner button:hover, .inner button:focus-visible {
   border-color: #ffffff;
 }
+
+.inner button.active {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.inner a { text-decoration: underline; text-underline-offset: 3px; }

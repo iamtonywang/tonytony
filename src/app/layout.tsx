@@ -1,3 +1,5 @@
+import { LanguageProvider } from "@/lib/language";
+import { getLanguage } from "@/lib/languageServer";
 import type { Metadata } from "next";
 import Header from "@/components/sections/Header";
 import Footer from "@/components/sections/Footer";
@@ -10,7 +12,7 @@ export const metadata: Metadata = {
     default: "TONY WANG",
     template: "%s | TONY WANG",
   },
-  description: "식물세포 유전자 단백질 기반 BIO 연구소",
+  description: "Plant Cell Gene Protein Laboratory",
 };
 
 export default async function RootLayout({
@@ -18,10 +20,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const headerSession = await getHeaderSession();
+  const [headerSession, language] = await Promise.all([getHeaderSession(), getLanguage()]);
 
   return (
-    <html lang="ko">
+    <html lang={language} translate="no">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -39,9 +41,11 @@ export default async function RootLayout({
         <meta name="naver-site-verification" content="3d65343f49b45e75cb45a504e891369ccf306bc3" />
       </head>
       <body>
-        <Header isLoggedIn={headerSession.isLoggedIn} />
+        <LanguageProvider value={language}>
+        <Header {...headerSession} />
         <main>{children}</main>
         <Footer />
+        </LanguageProvider>
       </body>
     </html>
   );

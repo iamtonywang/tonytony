@@ -1,3 +1,4 @@
+import { Copy } from "@/lib/language";
 import Image from "next/image";
 import Link from "next/link";
 import SignatureLine from "@/components/sections/SignatureLine";
@@ -41,10 +42,10 @@ export default async function ProductsPage() {
         aria-label="Brand introduction"
       >
         <p className={styles.brandIntroBrand}>TONYWANG</p>
-        <p className={styles.brandIntroTitle}>DERMA PHYTON Global Institute</p>
-        <p className={styles.brandIntroSubject}>Plant cell gene protein</p>
-        <p className={styles.brandIntroMeta}>One day in August 2026 TONY WANG</p>
-        <a className="catalog-jump" href="#catalog-grid">상품 목록 바로 보기 ↓</a>
+        <p className={styles.brandIntroTitle}><Copy en="DERMA PHYTON Global Institute" ko="더마 파이톤 글로벌 연구소" /></p>
+        <p className={styles.brandIntroSubject}><Copy en="Plant cell gene protein" ko="식물세포 유전자 단백질" /></p>
+        <p className={styles.brandIntroMeta}><Copy en="One day in August 2026 TONY WANG" ko="2026년 8월 어느 날, 토니왕" /></p>
+        <a className="catalog-jump" href="#catalog-grid"><Copy en="View all products ↓" ko="상품 목록 바로 보기 ↓" /></a>
       </section>
 
       <SignatureLine />
@@ -73,9 +74,9 @@ export default async function ProductsPage() {
 
       <section className={styles.productSelect} id="catalog-grid" aria-label="NIGAJUN products">
         <h1 className={styles.productSelectTitle}>NIGAJUN</h1>
-        <h2 className={styles.productSelectSubtitle}>I MADE IT FOR YOU.</h2>
+        <h2 className={styles.productSelectSubtitle}><Copy en="I MADE IT FOR YOU." ko="당신을 위해 만들었습니다." /></h2>
 
-        {!filteredAndSorted.length && <p role="status">현재 표시할 상품이 없습니다. 잠시 후 다시 확인해 주세요.</p>}
+        {!filteredAndSorted.length && <p role="status"><Copy en="No products to display. Please try again later." ko="현재 표시할 상품이 없습니다. 잠시 후 다시 확인해 주세요." /></p>}
         <ul className={styles.productGrid}>
           {filteredAndSorted.map((item) => {
             if (!item.slug) return null;
@@ -85,7 +86,7 @@ export default async function ProductsPage() {
                 <Link href={`/products/${item.slug}`} prefetch={false} className={styles.productGridLink}>
                   <span className={styles.productGridName}>{item.productName ?? ""}</span>
                   {showComingSoon ? (
-                    <span className={styles.productGridComingSoon}>{item.productStatus === "sold_out" ? "품절" : "판매 준비 중"}</span>
+                    <span className={styles.productGridComingSoon}>{item.productStatus === "sold_out" ? <Copy en="Sold out" ko="품절" /> : <Copy en="Coming soon" ko="판매 준비 중" />}</span>
                   ) : null}
                 </Link>
               </li>
@@ -98,9 +99,9 @@ export default async function ProductsPage() {
 
       <section className={styles.brandIntro} aria-label="Brand introduction">
         <p className={styles.brandIntroTitle}>
-          Plant Cell Genetic Protein Laboratory
+          <Copy en="Plant Cell Genetic Protein Laboratory" ko="식물세포 유전자 단백질 연구소" />
         </p>
-        <p className={styles.brandIntroMeta}>August 2026 TONY WANG</p>
+        <p className={styles.brandIntroMeta}><Copy en="August 2026 TONY WANG" ko="2026년 8월 토니왕" /></p>
       </section>
 
       <SignatureLine />

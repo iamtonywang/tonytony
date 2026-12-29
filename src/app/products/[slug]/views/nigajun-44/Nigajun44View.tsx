@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy, useLanguage } from "@/lib/language";
 import { Fragment, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -155,6 +156,7 @@ function ManifestoReveal({
 }
 
 export default function Nigajun44View({ product }: Props) {
+  const ko = useLanguage() === "ko";
   const [isInfoOpen, setIsInfoOpen] = useState(false);
 
   return (
@@ -168,9 +170,9 @@ export default function Nigajun44View({ product }: Props) {
       >
         <h1 className={styles.brandTitle}>TONY WANG</h1>
         <p className={styles.sectionTitle}>NIGAJUN 44</p>
-        <p className={styles.bodyCopy}>Proteo Phyto Complex</p>
-        <p className={styles.bodyCopy}>Hybrid End Skincare</p>
-        <a className="catalog-jump" href="#purchase-info">판매 상태 및 상품 정보 ↓</a>
+        <p className={styles.bodyCopy}><Copy en="Proteo Phyto Complex" ko="프로테오 파이토 콤플렉스" /></p>
+        <p className={styles.bodyCopy}><Copy en="Hybrid End Skincare" ko="하이브리드 엔드 스킨케어" /></p>
+        <a id="purchase-info-link" className="catalog-jump" href="#purchase-info"><Copy en="Availability & product information ↓" ko="판매 상태 및 상품 정보 ↓" /></a>
       </section>
 
       <SignatureLine />
@@ -180,10 +182,7 @@ export default function Nigajun44View({ product }: Props) {
         className={styles.landingSection}
         aria-label="Manifesto Introduction"
       >
-        <p className={styles.bodyCopy}>{"우리는 낡고 허술한 시대에 살고 있어"}</p>
-        <p className={styles.bodyCopy}>{"무엇이 진실이고 무엇이 거짓인지 때론 모르고 살아간다"}</p>
-        <p className={styles.bodyCopy}>{"We live in a time of old and loose Sometimes"}</p>
-        <p className={styles.bodyCopy}>{"you don't know what's true and what's false"}</p>
+        <p className={styles.bodyCopy}>{<Copy en="Sometimes we struggle to tell truth from falsehood." ko="무엇이 진실이고 무엇이 거짓인지 때론 모르고 살아간다" />}</p>
       </section>
 
       <EditorialImageFrame
@@ -201,7 +200,7 @@ export default function Nigajun44View({ product }: Props) {
         <p className={styles.manifestoNumeral} aria-hidden="true">
           III
         </p>
-        <ManifestoReveal lines={[MANIFESTO_TEXT]} />
+        <ManifestoReveal lines={ko ? [MANIFESTO_TEXT] : ["Only by trying a product yourself can you tell what is real."]} />
       </section>
 
       <EditorialImageFrame
@@ -218,7 +217,7 @@ export default function Nigajun44View({ product }: Props) {
         <p className={styles.manifestoNumeral} aria-hidden="true">
           IV
         </p>
-        <ManifestoReveal lines={SECTION4_MANIFESTO_LINES} />
+        <ManifestoReveal lines={ko ? SECTION4_MANIFESTO_LINES : ["I don’t want to exaggerate or make sensational ads.", "False publicity won’t earn you a place at the top.", "What good are ads built on fiction and temptation?"]} />
       </section>
 
       <EditorialImageFrame
@@ -236,7 +235,7 @@ export default function Nigajun44View({ product }: Props) {
           V
         </p>
         <ManifestoReveal
-          lines={SECTION5_MANIFESTO_LINES}
+          lines={ko ? SECTION5_MANIFESTO_LINES : ["I hate lies.", "I don’t want to boast about ingredients or structures.", "I don’t want to profit from misleading people. That would be miserable."]}
           lineClasses={[styles.manifestoLead]}
         />
       </section>
@@ -256,7 +255,7 @@ export default function Nigajun44View({ product }: Props) {
           VI
         </p>
         <ManifestoReveal
-          lines={SECTION6_MANIFESTO_LINES}
+          lines={ko ? SECTION6_MANIFESTO_LINES : ["Creation?", "It takes obsession to make something the world has never seen."]}
           lineClasses={[styles.manifestoCreation]}
         />
       </section>
@@ -270,9 +269,8 @@ export default function Nigajun44View({ product }: Props) {
 
       {/* Section 7 */}
       <section className={`${styles.landingSection} ${styles.uniformSection}`}>
-        <p className={styles.bodyCopy}>{"피부에 관한 퍼즐을 풀고자 세상에 나왔다"}</p>
-        <p className={styles.bodyCopy}>{"I came to the world to solve a puzzle about skin"}</p>
-        <p className={styles.bodyCopy}>{"August 2026 TONY WANG"}</p>
+        <p className={styles.bodyCopy}>{<Copy en="I came into this world to solve the puzzle of skin." ko="피부에 관한 퍼즐을 풀고자 세상에 나왔다" />}</p>
+        <p className={styles.bodyCopy}>{<Copy en="August 2026 TONY WANG" ko="2026년 8월 토니왕" />}</p>
       </section>
 
       <EditorialImageFrame
@@ -282,7 +280,7 @@ export default function Nigajun44View({ product }: Props) {
 
       <SignatureLine />
 
-      <section className={styles.purchaseSection} id="purchase-info" aria-label="구매 안내">
+      <section className={styles.purchaseSection} id="purchase-info" aria-labelledby="purchase-info-link">
         <div className={styles.fourthProductCta}>
           <p className={styles.fourthProductPrice}>
             {product?.canBuy && typeof product.finalPriceAmount === "number"
@@ -290,14 +288,14 @@ export default function Nigajun44View({ product }: Props) {
               : ""}
           </p>
 
-          {product?.productStatus === "sold_out" ? <span>품절</span> :
+          {product?.productStatus === "sold_out" ? <span><Copy en="Sold out" ko="품절" /></span> :
             product?.canBuy && product.productStatus === "active" && product.slug && (product.finalPriceAmount ?? 0) > 0 ? (
             <Link
             href={`/purchase/${product?.slug ?? ""}`}
             className={styles.fourthProductBuyButton}
           >
-            Buy Now
-          </Link>) : <span>판매 준비 중</span>}
+            <Copy en="Buy Now" ko="구매하기" />
+          </Link>) : <span><Copy en="Coming soon" ko="판매 준비 중" /></span>}
         </div>
       </section>
 
@@ -310,53 +308,53 @@ export default function Nigajun44View({ product }: Props) {
           className={styles.informationToggle}
           onClick={() => setIsInfoOpen((prev) => !prev)}
         >
-          <span className={styles.informationTitle}>Information</span>
+          <span className={styles.informationTitle}><Copy en="Information" ko="상품 정보" /></span>
         </button>
 
         {isInfoOpen && (
           <div className={styles.informationContent}>
             <div className={styles.infoBlock}>
-              <div className={styles.infoTitle}>사용 시 주의사항</div>
+              <div className={styles.infoTitle}><Copy en="Precautions" ko="사용 시 주의사항" /></div>
               <div className={styles.infoText}>
-                [사용할 때의 주의사항]
+                <Copy en="[Directions for safe use]" ko="[사용할 때의 주의사항]" />
                 <br />
-                화장품 사용 시 또는 사용 후 직사광선에 의하여
+                <Copy en="If you notice redness, swelling, itching" ko="화장품 사용 시 또는 사용 후 직사광선에 의하여" />
                 <br />
-                사용 부위가 붉은 반점, 부어오름 또는 가려움증 등의
+                <Copy en="or other unusual reactions during or after use," ko="사용 부위가 붉은 반점, 부어오름 또는 가려움증 등의" />
                 <br />
-                이상 증상이나 부작용이 있는 경우에는
+                <Copy en="including after exposure to direct sunlight," ko="이상 증상이나 부작용이 있는 경우에는" />
                 <br />
-                전문의 등과 상담할 것
+                <Copy en="consult a medical professional." ko="전문의 등과 상담할 것" />
                 <br />
-                상처가 있는 부위 등에는 사용을 자제할 것
+                <Copy en="Avoid use on broken skin." ko="상처가 있는 부위 등에는 사용을 자제할 것" />
               </div>
             </div>
 
             <div className={styles.infoBlock}>
-              <div className={styles.infoTitle}>보관 및 취급 시 주의사항</div>
+              <div className={styles.infoTitle}><Copy en="Storage and handling" ko="보관 및 취급 시 주의사항" /></div>
               <div className={styles.infoText}>
-                어린이의 손이 닿지 않는 곳에 보관할 것
+                <Copy en="Keep out of reach of children." ko="어린이의 손이 닿지 않는 곳에 보관할 것" />
                 <br />
-                직사광선을 피해서 보관할 것
+                <Copy en="Keep away from direct sunlight." ko="직사광선을 피해서 보관할 것" />
               </div>
             </div>
 
             <div className={styles.infoBlock}>
-              <div className={styles.infoTitle}>제품 전체 정보</div>
+              <div className={styles.infoTitle}><Copy en="Product details" ko="제품 전체 정보" /></div>
               <div className={styles.infoText}>
-                {product?.canBuy ? <a href="#product-terms"><u>제품 표시사항 및 배송·반품 정보 보기</u></a> : <>제품명 nigajun 44
+                {product?.canBuy ? <a href="#product-terms"><u><Copy en="Product details, shipping and returns" ko="제품 표시사항 및 배송·반품 정보 보기" /></u></a> : <><Copy en="Product name NIGAJUN 44" ko="제품명 nigajun 44" />
                 <br />
-                용량 50ML
+                <Copy en="Volume 50 mL" ko="용량 50ML" />
                 <br />
-                사용 방법과 사용기한은 최종 제품 표시사항을 확인한 뒤 안내합니다.
+                <Copy en="Directions and expiry information will follow label verification." ko="사용 방법과 사용기한은 최종 제품 표시사항을 확인한 뒤 안내합니다." />
                 <br />
-                제조업자 및 책임판매업자 정보는 판매 개시 전 제품 표시사항과 대조 후 안내합니다.
+                <Copy en="Manufacturer and responsible distributor details will be verified against the label before sale." ko="제조업자 및 책임판매업자 정보는 판매 개시 전 제품 표시사항과 대조 후 안내합니다." />
                 <br />
-                기능성 화장품 심사·보고 여부는 확인 중입니다.
+                <Copy en="Functional cosmetic review or notification status is being checked." ko="기능성 화장품 심사·보고 여부는 확인 중입니다." />
                 <br />
-                소비자 상담실 070 4488 8800
+                <Copy en="Customer service 070 4488 8800" ko="소비자 상담실 070 4488 8800" />
                 <br />
-                품질보증기준 본 제품은 공정거래위원회 고시 소비자분쟁해결 기준에 의거 교환 또는 보상 받을 수 있습니다.</>}
+                <Copy en="Exchanges or compensation may be available under the Korea Fair Trade Commission’s Consumer Dispute Resolution Standards." ko="품질보증기준 본 제품은 공정거래위원회 고시 소비자분쟁해결 기준에 의거 교환 또는 보상 받을 수 있습니다." /></>}
               </div>
             </div>
           </div>

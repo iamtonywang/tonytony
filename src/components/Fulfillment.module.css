@@ -5,10 +5,10 @@
 }
 .panel button { cursor: pointer; margin: .25rem 0; }
 .panel button:disabled { opacity: .55; cursor: wait; }
-.panel button:hover, .panel button:focus-visible { background: #8883; }
-.panel form { display: grid; gap: .75rem; padding: .8rem 0; }
+.panel button:hover, .panel button:focus-visible { text-decoration: underline; }
+.panel form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: .8rem 0; }
 .panel select, .panel textarea, .panel input:not([type="checkbox"]) { display: block; width: 100%; box-sizing: border-box; }
-.panel option { background: #fff; color: #161616; }
+.panel option { background: #5f5f5f; color: white; }
 .panel ol { list-style: none; margin: 1rem 0; padding: 0; }
 .panel li { display: flex; gap: .25rem 1rem; flex-wrap: wrap; border-bottom: 1px solid #8886; padding: .6rem 0; }
 .panel time { font-size: .875rem; opacity: .85; }

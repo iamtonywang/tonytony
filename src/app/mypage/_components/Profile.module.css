@@ -14,8 +14,8 @@
 }
 .editor label { gap: 5px; }
 .editor p { margin: 0; font-size: 14px; line-height: 1.6; }
-.editor [role="alert"] { padding: 10px; background: #722928; }
-.editor input, .edit, .buttons button {
+.editor [role="alert"] { padding: 10px; border-left: 2px solid #ffd3cb; }
+.editor input, .edit, .editor button {
 	box-sizing: border-box;
 	width: 100%;
 	min-height: 44px;
@@ -28,6 +28,6 @@
 }
 .editor input::placeholder { color: #ddd; }
 .buttons { display: flex; gap: 12px; }
-.buttons button[type="submit"] { background: white; color: #222; }
-.edit, .buttons button { cursor: pointer; }
+.buttons button[type="submit"] { border-color: white; font-weight: 700; }
+.edit, .editor button { cursor: pointer; }
 .edit:disabled, .buttons button:disabled { cursor: wait; opacity: .7; }

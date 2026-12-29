@@ -1,8 +1,40 @@
 import Link from "next/link";
+import { getLanguage } from "@/lib/languageServer";
 import { merchant } from "./merchant";
 import styles from "./Footer.module.css";
 
-export default function Footer() {
+export default async function Footer() {
+  if ((await getLanguage()) === "en") return (
+    <footer className={styles.footer} lang="en">
+      <div className={styles.text}>
+        <p><strong>TONYWANG</strong> · Business registration No. {merchant.businessNumber}</p>
+        <p>Room 302, 3F, 738 Samseonghyeon-ro, Yugok-dong, Gyeongsan-si, Gyeongsangbuk-do</p>
+        <p>Hosting by Vercel</p>
+        <details className={styles.labs}>
+          <summary>Registered business details in Korean</summary>
+          <p lang="ko">{merchant.name} · 대표자 {merchant.representative}</p>
+          <p lang="ko">사업장 소재지 {merchant.businessAddress}</p>
+          <p>Online sales registration No. <span lang="ko">{merchant.salesRegistration}</span></p>
+          <p>Privacy officer <span lang="ko">{merchant.privacyOfficer}</span></p>
+        </details>
+        <details className={styles.labs}>
+          <summary>Laboratory locations</summary>
+          <p>Lab 1 · 18808, Gumi-do Bundang-gu, Seongnam-si</p>
+          <p>Lab 2 · 738 Samsung Hyun-ro, Gyeongsan-si, Global Business Center</p>
+          <p>For returns, confirm the collection procedure and address with customer support.</p>
+        </details>
+        <p>Customer support <a href={"tel:" + merchant.phone}>{merchant.phone}</a> · <a href={"mailto:" + merchant.support}>{merchant.support}</a></p>
+        <p>Weekdays 10 am to 6 pm · Closed on weekends and public holidays</p>
+        <p>Privacy officer · <a href={"mailto:" + merchant.privacyEmail}>{merchant.privacyEmail}</a></p>
+      </div>
+      <nav className={styles.policyLinks} aria-label="Store information">
+        <Link href="/terms" className={styles.policyLink}>Terms of Use</Link>
+        <Link href="/terms#returns" className={styles.policyLink}>Cancellations, returns and refunds</Link>
+        <Link href="/privacy" className={styles.policyLink}><strong>Privacy Policy</strong></Link>
+      </nav>
+      <p className={styles.copyright}>Copyright ⓒ TONYWANG All Rights Reserved.</p>
+    </footer>
+  );
   return (
     <footer className={styles.footer} lang="ko">
       <div className={styles.text}>

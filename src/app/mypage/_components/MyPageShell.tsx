@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useLanguage } from "@/lib/language";
 import type { MyPageSummary, MyPageTab } from "../types";
 import ProfileSection from "./ProfileSection";
 import OrdersSection from "./OrdersSection";
@@ -22,6 +23,7 @@ const MENU_ITEMS: { id: Exclude<MyPageTab, "profile">; label: string }[] = [
 ];
 
 export default function MyPageShell({ summary, orders, showAdmin, canPay }: Props) {
+	const ko = useLanguage() === "ko";
 	const [openSection, setOpenSection] = useState<MyPageTab | null>(orders ? "orders" : "profile");
 
 	const toggleSection = (section: Exclude<MyPageTab, "profile">) => {
@@ -32,15 +34,15 @@ export default function MyPageShell({ summary, orders, showAdmin, canPay }: Prop
 		<div className={styles.pageBackground}>
 			<div className={styles.pageInner}>
 				<div className={styles.contentWrap}>
-					<h1 className={styles.pageTitle}>My Page</h1>
-					{showAdmin && <Link className={styles.adminLink} href="/admin">Admin</Link>}
+					<h1 className={styles.pageTitle}>{ko ? "마이페이지" : "My Page"}</h1>
+					{showAdmin && <Link className={styles.adminLink} href="/admin" prefetch={false}>{ko ? "관리자 현황" : "Admin dashboard"} →</Link>}
 
 					<div className={styles.profileSection}>
 						<ProfileSection summary={summary} />
 					</div>
 
 					<div className={styles.accordionWrap}>
-						<Link className={styles.navItem} href="/board?tab=inquiry">내 문의 · 답변 →</Link>
+						<Link className={styles.navItem} href="/board?tab=inquiry">{ko ? "내 문의 · 답변" : "My inquiries and replies"} →</Link>
 						{MENU_ITEMS.map((item) => {
 							const isOpen = openSection === item.id;
 							const panelId = `mypage-panel-${item.id}`;
@@ -57,7 +59,7 @@ export default function MyPageShell({ summary, orders, showAdmin, canPay }: Prop
 											aria-controls={panelId}
 											onClick={() => toggleSection(item.id)}
 										>
-											{item.label}
+											{ko ? item.label : item.id === "orders" ? "Orders, payments and shipping" : "Refunds"}
 										</button>
 									</div>
 									{isOpen ? (

@@ -1,17 +1,68 @@
-.board { width:min(740px,100%); padding:clamp(32px,6vw,80px) 20px; margin:auto; box-sizing:border-box; color:#252724; background:#faf9f6; min-height:66vh; font:16px/1.65 system-ui,sans-serif; overflow-wrap:anywhere; text-align:left }
-.board small { color:#5d615a; letter-spacing:.04em }
-.board h1 { font-size:32px; margin:2px 0 24px }
-.board nav,.tools { display:flex; align-items:center; gap:8px }
-.board nav button { flex:1; border:0; border-bottom:2px solid #dadbd6 }
-.board button,.board select,.board textarea { color:inherit; background:transparent; border:1px solid #b7bbb5; min-height:44px; padding:8px 12px; font:inherit; box-sizing:border-box; max-width:100%; min-width:0 }
-.board button,.board summary { cursor:pointer }
-.board button[aria-pressed=true],.board button[type=submit] { background:#23352e; color:white; border-color:#23352e }
-.board button:disabled { opacity:.45; cursor:default }
-.tools { justify-content:space-between; margin:20px 0 }
-.tools button { flex-shrink:0 }
-.board article,.board details { border-top:1px solid #d7d9d3; padding:20px 0 }
+.board {
+  --line: rgba(255,255,255,.42);
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(32px,5vw,88px) clamp(20px,6vw,128px);
+  color: white;
+  background: #5f5f5f;
+  color-scheme: dark;
+  font: 16px/1.65 "NanumSquare", Arial, sans-serif;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.board h1 { font: 500 clamp(36px,5vw,72px)/1.12 "El Messiri","NanumSquare",sans-serif; margin-bottom: 24px }
+.notice {
+  display:flex;
+  align-items:baseline;
+  gap:clamp(16px,3vw,48px);
+  padding:18px 0;
+  border-block:1px solid var(--line);
+  word-break:keep-all;
+}
+.notice strong { flex-shrink:0; letter-spacing:.08em; text-transform:uppercase; font-size:.875rem }
+.board nav, .tools, .filter { display:flex; align-items:center; gap:12px }
+.board nav { margin:32px 0 0; border-bottom:1px solid var(--line); gap:32px }
+.board button, .board select, .board textarea, .board .write {
+  color:inherit;
+  background:#5f5f5f;
+  border:1px solid var(--line);
+  min-height:46px;
+  padding:8px 16px;
+  font:inherit;
+  max-width:100%;
+  min-width:0;
+}
+.board nav button { border:0; border-bottom:3px solid transparent; font-size:clamp(17px,1.55vw,22px); padding:10px 2px }
+.board nav button[aria-pressed=true] { border-bottom-color:white; font-weight:700 }
+.board button, .board select { cursor:pointer }
+.board button:disabled { opacity:.55; cursor:default }
+.tools { justify-content:space-between; margin:24px 0; flex-wrap:wrap }
+.filter { min-width:0; max-width:100% }
+.filter select { width: min(340px,36vw) }
+.filter button { flex-shrink:0 }
+.board .write { display:inline-flex; align-items:center; justify-content:center; margin-left:auto; border-color:white; padding:8px 24px; font-weight:700 }
+.board button:enabled:hover, .board .write:hover { color:white; border-color:white; text-decoration:underline; text-underline-offset:4px }
+.board :focus-visible { outline:2px solid white; outline-offset:3px }
+.board a:not(.write) { text-decoration:underline }
+.board textarea::placeholder { color:#eee }
+.board article, .board form, .empty { border-top:1px solid var(--line); padding:24px 0 }
 .board article p { white-space:pre-wrap }
-.board h2 { font-size:18px; margin:4px 0 }
-.board blockquote { margin:12px 0 0; padding:16px; background:#eeefe9 }
-.board fieldset { margin:16px 0 0; border:none; padding:0; display:grid; gap:14px; min-width:0 }
-.board label select,.board textarea { display:block; width:100%; margin-top:4px }
+.board h2 { font-size:20px; margin:4px 0 }
+.board blockquote { margin:18px 0 0; padding-left:16px; border-left:2px solid white }
+.board fieldset { border:none; padding:0; display:grid; gap:14px; min-width:0 }
+.board legend { margin-bottom:16px; font-size:20px; font-weight:700 }
+.board label select, .board textarea { display:block; width:100%; margin-top:4px }
+.board input[type=checkbox] { width:18px; height:18px; vertical-align:middle }
+.board textarea { resize:vertical }
+.message { padding-top:16px; font-weight:700 }
+.empty { text-align:center; padding-block:clamp(60px,12vh,132px); border-bottom:1px solid var(--line) }
+.empty button { margin:8px auto; display:block }
+@media(max-width:620px) {
+  .notice { display:grid; gap:4px }
+  .tools { margin:18px 0 }
+  .filter, .board .write { width:100% }
+  .filter select { flex:1 }
+  .board nav { margin-top:20px; gap:12px }
+  .board nav button { flex:1 }
+}

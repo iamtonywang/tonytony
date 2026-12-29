@@ -26,7 +26,7 @@ function fixture(result) {
     calls.push([url,options.method,JSON.parse(options.body)]);
     return calls.length === 1 ? result : Response.json({ok:false},{status:409});
   };
-  vm.runInNewContext(source,{exports,require:id=>id==="react"?hooks:{jsx,jsxs:jsx},fetch,AbortSignal});
+  vm.runInNewContext(source,{exports,require:id=>id==="react"?hooks:id==="@/lib/language"?{useLanguage:()=>"ko"}:{jsx,jsxs:jsx},fetch,AbortSignal});
   const render=()=>{ index=0; return exports.default({orderId,resume:true}); };
   return {render,calls, async mount() {
     assert.equal(render().type,"p");

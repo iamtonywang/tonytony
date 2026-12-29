@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/lib/language";
+
 import { useCallback, useRef, useState } from "react";
 import type { PurchasePageAggregateData } from "../types";
 import ProductSummarySection from "./ProductSummarySection";
@@ -26,6 +28,8 @@ type Props = {
 };
 
 export default function PurchasePageClient({ aggregateData, paymentReady }: Props) {
+  const ko = useLanguage() === "ko";
+  const unit = ko ? "원" : " KRW";
   const [quantity, setQuantity] = useState<number>(1);
   const [buyerName, setBuyerName] = useState<string>(aggregateData.buyerDefaults?.name ?? "");
   const [buyerPhone, setBuyerPhone] = useState<string>(aggregateData.buyerDefaults?.phone ?? "");
@@ -84,7 +88,7 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
     try {
       const previous = sessionStorage.getItem(keySlot);
       if (uncertain && !previous) {
-        setSubmitMessage("저장된 요청 키가 없습니다. 마이페이지에서 접수 여부를 확인해 주세요.");
+        setSubmitMessage((ko ? "저장된 요청 키가 없습니다. 마이페이지에서 접수 여부를 확인해 주세요." : "No request ID was saved. Check My Page to see whether your order went through."));
         return;
       }
       const key = previous ?? crypto.randomUUID();
@@ -95,18 +99,21 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
         });
         const result = await res.json();
         if (res.status === 401) {
-          setSubmitMessage("로그인 후 주문 내역을 확인해 주세요.");
+          setSubmitMessage((ko ? "로그인 후 주문 내역을 확인해 주세요." : "Sign in to view your orders."));
           return null;
         }
         if (!res.ok || result?.ok !== true) {
-          setSubmitMessage(result?.message ?? "주문 결과를 확인할 수 없습니다.");
+          setSubmitMessage(ko ? result?.message ?? "주문 결과를 확인할 수 없습니다."
+            : res.status === 400 ? "Check your item, quantity, contact details, postal code, address, payment method and agreement to the terms."
+            : res.status === 409 ? "The order or sale terms changed. Check your orders and review the updated total."
+            : "We could not confirm your order. Check your order history before trying again.");
           return null;
         }
         return result;
       };
       const finish = (number: string) => {
         setOrderId(number);
-        setSubmitMessage("접수된 주문번호 " + number + " · 결제 대기");
+        setSubmitMessage((ko ? "접수된 주문번호 " : "Order received · ") + number + (ko ? " · 결제 대기" : " · Awaiting payment"));
         sessionStorage.removeItem(keySlot);
       };
       // A lost response must be reconciled before a fresh quote, including after reload.
@@ -119,13 +126,13 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
         setUncertain(false);
         if (uncertain) {
           setAccepted(null);
-          setSubmitMessage("접수된 주문이 없습니다. 금액을 다시 확인해 주세요.");
+          setSubmitMessage((ko ? "접수된 주문이 없습니다. 금액을 다시 확인해 주세요." : "No order was received. Check the total again."));
           return;
         }
       }
       checking = false;
       if (!matched) {
-        setSubmitMessage("우편번호 찾기에서 배송지를 선택한 뒤 금액을 확인해 주세요.");
+        setSubmitMessage((ko ? "우편번호 찾기에서 배송지를 선택한 뒤 금액을 확인해 주세요." : "Use postal code lookup to select a shipping address before checking the total."));
         return;
       }
       const input = {
@@ -134,7 +141,7 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
       };
       if (accepted && (confirmed.current?.key !== previous || confirmed.current?.input !== JSON.stringify(input))) {
         setAccepted(null);
-        setSubmitMessage("입력 내용이 변경되었습니다. 금액을 다시 확인해 주세요.");
+        setSubmitMessage((ko ? "입력 내용이 변경되었습니다. 금액을 다시 확인해 주세요." : "Your details changed. Check the total again."));
         return;
       }
       if (accepted) {
@@ -158,7 +165,7 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
     } catch {
       setUncertain(checking);
       setAccepted(null);
-      setSubmitMessage(checking ? "주문 결과를 확인하지 못했습니다. 같은 탭에서 다시 확인해 주세요." : "견적을 받지 못했습니다. 금액을 다시 확인해 주세요.");
+      setSubmitMessage(checking ? (ko ? "주문 결과를 확인하지 못했습니다. 같은 탭에서 다시 확인해 주세요." : "We could not confirm the order. Check again in this tab.") : (ko ? "견적을 받지 못했습니다. 금액을 다시 확인해 주세요." : "We could not calculate the total. Please check again."));
     } finally {
       busy.current = false;
       setIsSubmitting(false);
@@ -170,9 +177,9 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
       <div className={styles.inner}>
         <div className={styles.headerText}>
           <h1 className={styles.brand}>TONYWANG</h1>
-          <p className={styles.sub}>Plant Cell Genetic Protein Laboratory</p>
-          <p className={styles.sub}>Molecular Bio-Bio Technology</p>
-          <p className={styles.desc}>Hi, I wish you all the best for being my friend</p>
+          <p className={styles.sub}>{ko ? "식물세포 유전자 단백질 연구소" : "Plant Cell Genetic Protein Laboratory"}</p>
+          <p className={styles.sub}>{ko ? "분자 생명공학" : "Molecular Bio-Bio Technology"}</p>
+          <p className={styles.desc}>{ko ? "친구가 되어 주셔서 감사합니다. 늘 행복하시길 바랍니다." : "Hi, I wish you all the best for being my friend"}</p>
         </div>
 
         <ProductSummarySection
@@ -203,9 +210,9 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
         />
 
         <section className={styles.section}>
-          <h2 className={styles.title}>Quantity</h2>
+          <h2 className={styles.title}>{ko ? "수량" : "Quantity"}</h2>
           {Number.isInteger(quantity) && quantity > 0 && quantity <= 2147483647 && (
-            <p>상품 소계 {lineAmount(aggregateData.offer.unit, quantity)}원</p>
+            <p>{ko ? "상품 소계" : "Subtotal"} {lineAmount(aggregateData.offer.unit, quantity)}{unit}</p>
           )}
           <div className={styles.quantityWrap}>
             <input
@@ -219,26 +226,26 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
           </div>
         </section>
 
-        {paymentReady ? <PaymentMethodSection paymentMethod={paymentMethod} onChange={handlePaymentChange} /> : <p role="status">카드 결제 준비 중입니다. 현재 결제할 수 없습니다.</p>}
+        {paymentReady ? <PaymentMethodSection paymentMethod={paymentMethod} onChange={handlePaymentChange} /> : <p role="status">{ko ? "카드 결제 준비 중입니다. 현재 결제할 수 없습니다." : "Card payments are not yet available."}</p>}
 
         </fieldset>
         {accepted && !complete && (
           <section aria-live="polite" className={styles.section}>
-            <p>주문 할인 {accepted.discount}원 · 배송비 {accepted.shipping}원</p>
+            <p>{ko ? "주문 할인" : "Discount"} {accepted.discount}{unit} · {ko ? "배송비" : "Shipping"} {accepted.shipping}{unit}</p>
             {accepted.terms && (
               <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.65, marginBlock: 12 }}>
-                <p>기본 배송비 {accepted.terms.base.toLocaleString("ko-KR")}원 · 지역 추가비 {accepted.terms.extra.toLocaleString("ko-KR")}원</p>
+                <p>{ko ? "기본 배송비" : "Base shipping"} {accepted.terms.base.toLocaleString("ko-KR")}{unit} · {ko ? "지역 추가비" : "Regional surcharge"} {accepted.terms.extra.toLocaleString("ko-KR")}{unit}</p>
                 {accepted.terms.freeAt > 0 && (
-                  <p>할인 후 상품 금액이 {accepted.terms.freeAt.toLocaleString("ko-KR")}원 이상이면 기본 배송비가 면제됩니다. 지역 추가비는 별도입니다.</p>
+                  <p>{ko ? "할인 후 상품 금액이" : "Base shipping is free for discounted subtotals of"} {accepted.terms.freeAt.toLocaleString("ko-KR")}{unit}{ko ? " 이상이면 기본 배송비가 면제됩니다. 지역 추가비는 별도입니다." : " or more. Regional surcharges still apply."}</p>
                 )}
                 <p>{accepted.terms.delivery}</p>
-                <p>반품비 {accepted.terms.returnFee.toLocaleString("ko-KR")}원 · 교환비 {accepted.terms.exchangeFee.toLocaleString("ko-KR")}원</p>
-                <p>반품지 {accepted.terms.returnAddress}</p>
+                <p>{ko ? "반품비" : "Return shipping"} {accepted.terms.returnFee.toLocaleString("ko-KR")}{unit} · {ko ? "교환비" : "Exchange fee"} {accepted.terms.exchangeFee.toLocaleString("ko-KR")}{unit}</p>
+                <p>{ko ? "반품지" : "Return address"} {accepted.terms.returnAddress}</p>
                 <p>{accepted.terms.returns}</p>
               </div>
             )}
-            <strong>최종 결제 예정액 {accepted.total}원</strong>
-            <button type="button" disabled={isSubmitting} onClick={() => setAccepted(null)}>내용 변경</button>
+            <strong>{ko ? "최종 결제 예정액" : "Total due"} {accepted.total}{unit}</strong>
+            <button type="button" disabled={isSubmitting} onClick={() => setAccepted(null)}>{ko ? "내용 변경" : "Edit order"}</button>
           </section>
         )}
         <PurchaseSubmitSection
@@ -246,13 +253,13 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
           submitMessage={submitMessage}
           locked={complete || !!accepted}
           complete={complete}
-          label={uncertain ? "주문 결과 확인" : accepted ? "주문 접수" : "최종 금액 확인"}
+          label={uncertain ? (ko ? "주문 결과 확인" : "Check order status") : accepted ? (ko ? "주문 접수" : "Place order") : (ko ? "최종 금액 확인" : "Check final total")}
           agreeToTerms={agreeToTerms}
           onAgreeChange={(v) => setAgreeToTerms(v)}
           onSubmitClick={onSubmitClick}
         />
 
-        {orderId && <>{paymentReady && <CardPayment orderId={orderId} />}<a href="/mypage?tab=orders">주문 및 결제 상태 확인 →</a></>}
+        {orderId && <>{paymentReady && <CardPayment orderId={orderId} />}<a href="/mypage?tab=orders">{ko ? "주문 및 결제 상태 확인 →" : "Check order and payment status →"}</a></>}
         <OrderNoticeSection />
       </div>
     </div>

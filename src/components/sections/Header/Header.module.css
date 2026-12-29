@@ -15,18 +15,46 @@
 }
 
 .topRow {
+  position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  min-height: 44px;
+  margin-bottom: 4px;
 }
 
+.languages, .menuButton { position: absolute; top: 0; }
+.languages { right: 0; display: flex; gap: 2px; }
+.languages button {
+  min-height: 44px;
+  min-width: 34px;
+  cursor: pointer;
+  padding-inline: 4px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+}
+.languages [aria-pressed="true"] { text-decoration: underline; text-underline-offset: 5px; }
+.owner {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 18px;
+  border: 1px solid currentColor;
+  border-radius: 20px;
+  color: inherit;
+  font-size: .9375rem;
+  margin-bottom: 8px;
+}
+.owner:hover, .owner:focus-visible { background: white; color: #444; }
+
 .menuButton {
-  width: 36px;
-  height: 36px;
+  left: 0;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -85,6 +113,7 @@
 .menuRowOpen {
   display: flex;
   flex-direction: column;
+  padding-top: 12px;
 }
 
 .link {
@@ -111,5 +140,10 @@
   .menuRowOpen {
     display: flex;
     flex-direction: row;
+    padding-top: 0;
   }
+}
+@media (max-width: 330px) {
+  .brand { font-size: .95rem; }
+  .languages button { min-width: 27px; padding-inline: 2px; }
 }

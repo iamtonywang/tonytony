@@ -1,10 +1,67 @@
 import Link from "next/link";
+import { getLanguage } from "@/lib/languageServer";
 import { merchant } from "@/components/sections/Footer/merchant";
 import styles from "../policy.module.css";
 
-export const metadata = { title: "이용약관" };
+export async function generateMetadata() {
+  return { title: (await getLanguage()) === "ko" ? "이용약관" : "Terms of Use" };
+}
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  if ((await getLanguage()) === "en") return (
+    <article className={styles.article} lang="en">
+      <h1>Terms of Use</h1>
+      <p className={styles.note}>The store is preparing to open. Delivery schedules, shipping fees and return costs for each product have yet to be confirmed. The ordering and payment terms below apply once a product goes on sale.</p>
+      <nav aria-label="On this page">
+        <a href="#payment">Orders and payment</a>
+        <a href="#returns">Cancellations, returns and refunds</a>
+        <a href="#support">Support and disputes</a>
+      </nav>
+      <section>
+        <h2>1. Services and accounts</h2>
+        <p>TONYWANG operates this online store directly. You can browse products without signing in. To place or view orders, sign in with your own account.</p>
+        <p>To create an account, enter a login ID, password and mobile number. You can update your contact details and default shipping address on <Link href="/mypage">My Page</Link> after confirming your current password.</p>
+        <p>Provide accurate information and keep your account and password private. Once all pending transactions are complete, you can close your account on My Page by confirming your current password. Contact customer support if you suspect unauthorized access or need help closing your account.</p>
+      </section>
+      <section id="payment">
+        <h2>2. Orders and payment</h2>
+        <ol>
+          <li>Select an available item on its product page. Enter the buyer and recipient details, shipping address and quantity.</li>
+          <li>Choose a payment method and read the terms and privacy notice. Check the product name, quantity, discount, shipping fee and total. Make any changes before submitting your order.</li>
+          <li>Once you receive an order number, proceed to card payment. The order number alone does not confirm card approval.</li>
+        </ol>
+        <p>If the connection drops while you submit an order, check the result in the same tab first. If the payment window closes, check your <Link href="/mypage?tab=orders">order history</Link>. Do not pay again while confirmation is pending. Contact customer support if the status differs from your card issuer’s records.</p>
+      </section>
+      <section>
+        <h2>3. Delivery and order changes</h2>
+        <p>We ship to the recipient and address you enter at checkout. Updating your profile does not change the address on an existing order. Include your order number when asking about an address change or delivery delay.</p>
+      </section>
+      <section id="returns">
+        <h2>4. Cancellations and withdrawal from a purchase</h2>
+        <p>Open the order on My Page and select an available cancellation or return option. You can also notify customer support by phone or email that you wish to withdraw, including when there is no button or you wish to return only some items.</p>
+        <ul>
+          <li>You can generally withdraw within 7 days of receiving the written contract terms. If the goods arrive later, the period starts when you receive them.</li>
+          <li>If the goods differ from the description, advertising or contract, you can withdraw within 3 months of receiving them and within 30 days of when you knew or could have known of the discrepancy. Both deadlines apply.</li>
+          <li>Legal restrictions may apply if, for example, you are responsible for damage to the goods or your use has substantially reduced their value. Damage to packaging solely to inspect the contents does not restrict withdrawal.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>5. Return costs and refunds</h2>
+        <p>You generally pay return costs if you change your mind. The seller pays if the goods differ from the description, advertising or contract. Confirm the collection procedure and return address with customer support before shipping anything. Do not send returns directly to our business address or laboratories.</p>
+        <p>Refunds following withdrawal are due within 3 business days of our receiving the returned goods. If the goods have not been supplied, the deadline is 3 business days from withdrawal. The date a refund appears on your statement depends on your card issuer.</p>
+        <p>Your <a href="https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1031805835">right of withdrawal under Korean e-commerce law</a> and other statutory rights apply regardless of which actions the site can process automatically.</p>
+      </section>
+      <section>
+        <h2>6. Reviews and inquiries</h2>
+        <p>Check the visibility setting before posting a purchase review on the <Link href="/board">Board</Link>. Customer inquiries are private. For an earlier order, select the order number in My Inquiries. Do not post passwords, card numbers or other people’s personal information. We may restrict the visibility of posts that infringe others’ rights or are unrelated to the service.</p>
+      </section>
+      <section id="support">
+        <h2>7. Support and dispute resolution</h2>
+        <p>For orders, deliveries or refunds, use <Link href="/board?tab=inquiry">My Inquiries</Link> or contact customer support at <a href={"tel:" + merchant.phone}>{merchant.phone}</a> or <a href={"mailto:" + merchant.support}>{merchant.support}</a>. If a dispute remains unresolved, you can pursue statutory remedies such as consumer dispute mediation.</p>
+        <p>Our <Link href="/privacy">Privacy Policy</Link> explains how we use account and order information.</p>
+      </section>
+    </article>
+  );
   return (
     <article className={styles.article} lang="ko">
       <h1>이용약관</h1>

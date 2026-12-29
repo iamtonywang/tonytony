@@ -5,4 +5,4 @@
 .bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
 .main button { border: 1px solid #888b; border-radius: 6px; padding: 10px 16px; cursor: pointer; }
 .main button:disabled { opacity: .45; cursor: default; }
-.detail { padding: 15px; margin-bottom: 12px; background: #879cae18; border-left: 3px solid #879cae; }
+.detail { padding: 15px; margin-bottom: 12px; border-left: 3px solid #879cae; }

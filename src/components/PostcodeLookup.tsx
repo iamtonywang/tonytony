@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy, useLanguage } from "@/lib/language";
 import { useEffect, useRef, useState } from "react";
 
 export function postalPair(value: unknown) {
@@ -16,6 +17,7 @@ export default function PostcodeLookup({onSelect,disabled=false}: {
 }) {
   const close = useRef<null|(()=>void)>(null);
   const [waiting,setWaiting] = useState(false);
+  const ko = useLanguage() === "ko";
   const [notice,setNotice] = useState("");
   useEffect(()=>()=>close.current?.(),[]);
   useEffect(()=>{
@@ -27,10 +29,10 @@ export default function PostcodeLookup({onSelect,disabled=false}: {
     try {
       const id = crypto.randomUUID();
       const channel = new BroadcastChannel("postcode-"+id);
-      const expire = () => { close.current?.(); setNotice(failed); };
+      const expire = () => { close.current?.(); setNotice(ko ? failed : "Address search failed. Allow pop-ups and check your connection."); };
       let timer = window.setTimeout(expire, 15000);
       setWaiting(true);
-      setNotice("검색창에서 기본 주소를 선택하세요.");
+      setNotice(ko ? "검색창에서 기본 주소를 선택하세요." : "Choose your address in the search window.");
       close.current = () => {
         window.clearTimeout(timer);
         channel.onmessage = null;
@@ -49,19 +51,19 @@ export default function PostcodeLookup({onSelect,disabled=false}: {
         close.current?.();
         if (data?.type==="cancel") return;
         const pair = data?.type==="address" && postalPair(data);
-        if (!pair) return setNotice(failed);
+        if (!pair) return setNotice(ko ? failed : "Address search failed. Allow pop-ups and check your connection.");
         onSelect(pair.zipcode,pair.address1);
-        setNotice("검색 결과에서 우편번호와 기본 주소를 함께 입력했습니다.");
+        setNotice(ko ? "검색 결과에서 우편번호와 기본 주소를 함께 입력했습니다." : "Postcode and street address added.");
       };
       window.open("/postcode#"+id,"_blank","noopener,noreferrer,popup,width=480,height=640");
-    } catch { close.current?.(); setNotice(failed); }
+    } catch { close.current?.(); setNotice(ko ? failed : "Address search failed. Allow pop-ups and check your connection."); }
   }
   return <div style={{minWidth:0}}>
     <button type="button" disabled={disabled} onClick={open}
       style={{padding:"10px 12px",color:"inherit",background:"transparent",border:"1px solid currentColor",cursor:"pointer"}}>
-      {waiting?"검색 취소":"우편번호 찾기"}
+      {ko ? (waiting?"검색 취소":"우편번호 찾기") : (waiting?"Cancel search":"Find postcode")}
     </button>
-    <small style={{display:"block",marginTop:6,lineHeight:1.5}}>카카오 주소 검색 · 새 창</small>
+    <small style={{display:"block",marginTop:6,lineHeight:1.5}}><Copy en="Kakao address search · Opens in a new window" ko="카카오 주소 검색 · 새 창" /></small>
     {notice&&<p role="status" style={{fontSize:14,lineHeight:1.5}}>{notice}</p>}
   </div>;
 }

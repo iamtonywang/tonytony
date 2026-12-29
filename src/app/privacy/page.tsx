@@ -1,9 +1,79 @@
 import { merchant } from "@/components/sections/Footer/merchant";
+import { getLanguage } from "@/lib/languageServer";
 import styles from "../policy.module.css";
 
-export const metadata = { title: "개인정보처리방침" };
+export async function generateMetadata() {
+  return { title: (await getLanguage()) === "ko" ? "개인정보처리방침" : "Privacy Policy" };
+}
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  if ((await getLanguage()) === "en") return (
+    <article className={styles.article} lang="en">
+      <h1>Privacy Policy</h1>
+      <p className={styles.note}>This notice covers TONYWANG member services and the ordering features we are preparing to launch. We are still confirming details of outsourced payment and delivery processing and international data transfers.</p>
+      <nav aria-label="On this page">
+        <a href="#collection">Information we use</a>
+        <a href="#storage">Cookies and visits</a>
+        <a href="#retention">Retention and deletion</a>
+        <a href="#providers">External services</a>
+        <a href="#rights">Your rights</a>
+      </nav>
+      <section id="collection">
+        <h2>1. What information do we use and why?</h2>
+        <ul>
+          <li>Registration requires a login ID, password and mobile number. We check for duplicate accounts using the ID and phone number. An internal identifier derived from your login ID and your password are used for sign-in and identity verification.</li>
+          <li>We use the name, contact email, postal code and address you optionally provide to manage your profile and fill in order details. Your contact email is separate from your login ID.</li>
+          <li>We use board posts, ratings, timestamps and author identifiers to publish reviews and answer inquiries. Other visitors can read public reviews. Inquiries about previous orders link to the order number you select.</li>
+        </ul>
+        <h3>Orders and delivery</h3>
+        <ul>
+          <li>Orders require the buyer’s phone number and the recipient’s name, phone number, email, postal code and address. We use the buyer’s name and email and additional address details if provided. Make sure you have permission to provide another person’s delivery information.</li>
+          <li>We use order numbers, products, quantities, payment methods, amounts, transaction identifiers, tracking details and records of cancellations, returns and refunds to fulfill and verify orders. Profile updates do not automatically change information on earlier orders.</li>
+        </ul>
+        <p>Without the required information, you may be unable to use the relevant account or purchase features. You can browse products without supplying optional details.</p>
+      </section>
+      <section id="storage">
+        <h2>2. Cookies and visits</h2>
+        <p>We use authentication cookies to keep you signed in and a separate cookie for visit statistics. Visit records include the date, time, sign-in status and either a member identifier when signed in or a visitor identifier when signed out.</p>
+        <p>When you switch languages, the <code>store_language</code> cookie remembers your English or Korean preference for up to 365 days.</p>
+        <p>The statistics cookie, <code>tonytony_visitor_token</code>, lasts up to 400 days from issue. This duration applies only to the browser cookie. We are still confirming how long the server retains visit records.</p>
+        <p>To prevent duplicate orders, we store a request identifier for each product in the browser tab’s session storage. We remove the identifier when the site confirms the order number.</p>
+        <p>You can block or delete cookies and site data in your browser’s privacy settings. Blocking authentication cookies may prevent you from staying signed in. If you clear stored data while ordering, check My Page to see whether your order went through.</p>
+      </section>
+      <section id="retention">
+        <h2>3. Retention and deletion</h2>
+        <p>Under <a href="https://www.law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1020398651">Article 21 of the Personal Information Protection Act</a>, information no longer needed for its intended purpose must be destroyed without delay. After account closure, transaction records required by law and information needed to identify the parties must be stored separately from other information. Retention periods for other account and support records and the actual destruction procedures are still being confirmed.</p>
+        <p><a href="https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1018638379">Record retention periods under the Enforcement Decree of Korea’s e-commerce law</a></p>
+        <ul>
+          <li>Contracts and withdrawals, payments and supply of goods — 5 years each</li>
+          <li>Consumer complaints and dispute resolution — 3 years</li>
+          <li>Product representations and advertising — 6 months</li>
+        </ul>
+        <p>Electronic records must be deleted irreversibly. Paper records, if any, must be shredded or incinerated.</p>
+      </section>
+      <section id="providers">
+        <h2>4. External services and data processing</h2>
+        <ul>
+          <li>We use Vercel for hosting and server requests, and Supabase for member authentication and data storage.</li>
+          <li>Your browser may connect directly to Google Fonts and jsDelivr to load fonts.</li>
+          <li>Choosing postal code lookup at checkout or in your profile opens Kakao’s postcode service, formerly Daum Postcode, in a new window. That service processes the search terms. You enter additional address details on this site.</li>
+          <li>The card payment feature under preparation is configured to send the order number, order name, amount and customer identifier to the Toss Payments checkout window.</li>
+        </ul>
+        <p>The recipients and scope of payment and delivery processing must be confirmed against the contracts and actual processing environment. The same applies to whether data is processed abroad and, if so, the destination countries, timing, methods and retention periods. Sharing personal information with third parties requires a legal basis such as consent.</p>
+      </section>
+      <section>
+        <h2>5. Safeguards</h2>
+        <p>We verify your identity again using your current password when you edit your profile. Only you and authorized staff can access your orders and private inquiries. Sign out after using a shared device.</p>
+      </section>
+      <section id="rights">
+        <h2>6. Your rights and complaints</h2>
+        <p>View and edit your details on My Page. You, your legal representative or an authorized agent may request access, correction, deletion, suspension of processing, withdrawal of consent or account closure. We must verify identity or authority to act. Legal retention requirements may limit deletion.</p>
+        <p>Privacy officer · <a href={"mailto:" + merchant.privacyEmail}>{merchant.privacyEmail}</a></p>
+        <details><summary>Privacy officer’s name in Korean</summary><p lang="ko">{merchant.privacyOfficer}</p></details>
+        <p>Customer support <a href={"tel:" + merchant.phone}>{merchant.phone}</a> · <a href={"mailto:" + merchant.support}>{merchant.support}</a></p>
+      </section>
+    </article>
+  );
   return (
     <article className={styles.article} lang="ko">
       <h1>개인정보처리방침</h1>
@@ -32,6 +102,7 @@ export default function PrivacyPage() {
       <section id="storage">
         <h2>2. 쿠키와 방문 기록</h2>
         <p>로그인 유지를 위한 인증 쿠키와 방문 통계를 위한 별도의 쿠키를 사용합니다. 방문 기록에는 날짜와 시각, 로그인 여부, 로그인한 경우 회원 식별값, 비로그인 상태에서는 방문 식별값이 사용됩니다.</p>
+        <p>언어를 전환하면 <code>store_language</code> 쿠키에 선택한 한국어 또는 영어 설정을 최대 365일 동안 저장합니다.</p>
         <p>방문 통계 쿠키의 이름은 <code>tonytony_visitor_token</code>이며 유효기간은 발급일부터 최대 400일입니다. 이 기간은 브라우저의 쿠키에만 적용됩니다. 방문 기록의 서버 보관기간은 확인 중입니다.</p>
         <p>주문 접수의 중복을 방지하기 위해 상품별 요청 식별값을 브라우저 탭의 세션 저장소에 보관합니다. 사이트에서 주문번호를 확인하면 해당 식별값을 삭제합니다.</p>
         <p>브라우저의 개인정보 설정에서 쿠키와 사이트 데이터를 차단하거나 삭제할 수 있습니다. 인증 쿠키가 차단되면 로그인이 유지되지 않을 수 있습니다. 주문 중에 저장 데이터를 지운 경우에는 마이페이지에서 접수 여부를 확인하세요.</p>

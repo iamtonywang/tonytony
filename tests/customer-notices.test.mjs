@@ -17,13 +17,13 @@ function load(file, extra={}) {
 }
 const path = "components/sections/Footer/";
 const merchant = load(path+"merchant.ts");
-function render(file) {
-  const page = load(file, {["@/"+path+"merchant"]:merchant, "./merchant":merchant});
-  return renderToStaticMarkup(jsx.jsx(page.default,{}));
+async function render(file, lang="ko") {
+  const page = load(file, {"@/lib/languageServer":{getLanguage:async()=>lang}, ["@/"+path+"merchant"]:merchant, "./merchant":merchant});
+  return renderToStaticMarkup(await page.default());
 }
-test("public notices link to a real withdrawal section and private inbox",()=>{
-  const footer=render(path+"Footer.tsx");
-  const terms=render("app/terms/page.tsx");
+test("public notices link to a real withdrawal section and private inbox",async()=>{
+  const footer=await render(path+"Footer.tsx");
+  const terms=await render("app/terms/page.tsx");
   assert.match(footer,/href="\/terms#returns"/);
   assert.match(footer,/href="\/privacy"/);
   assert.match(terms,/id="returns"/);
@@ -34,14 +34,14 @@ test("public notices link to a real withdrawal section and private inbox",()=>{
   assert.ok(footer.includes(merchant.merchant.salesRegistration));
   assert.ok(terms.includes(merchant.merchant.support));
 });
-test("registered business address is distinct from return instructions",()=>{
-  const footer=render(path+"Footer.tsx");
+test("registered business address is distinct from return instructions",async()=>{
+  const footer=await render(path+"Footer.tsx");
   assert.ok(footer.includes("(주)토니왕") && footer.includes("윤세은"));
   assert.ok(footer.includes("사업장 소재지 경상북도 경산시 삼성현로 738, 3층 302호(유곡동)"));
   assert.ok(!footer.includes("반품지 "+merchant.merchant.businessAddress));
 });
-test("privacy notice matches visitor cookie duration and existing contact",()=>{
-  const policy=render("app/privacy/page.tsx");
+test("privacy notice matches visitor cookie duration and existing contact",async()=>{
+  const policy=await render("app/privacy/page.tsx");
   const proxy=readFileSync("src/proxy.ts","utf8");
   assert.match(proxy,/maxAge: 60 \* 60 \* 24 \* 400/);
   assert.match(policy,/400일/);
@@ -49,8 +49,8 @@ test("privacy notice matches visitor cookie duration and existing contact",()=>{
   assert.match(policy,/Supabase/);
   assert.match(policy,/Vercel/);
 });
-test("order terms match the two-step purchase and recovery flow",()=>{
-  const terms=render("app/terms/page.tsx");
+test("order terms match the two-step purchase and recovery flow",async()=>{
+  const terms=await render("app/terms/page.tsx");
   assert.match(terms,/판매 준비 중/);
   assert.match(terms,/href="\/mypage\?tab=orders"/);
   assert.match(terms,/결제 확인 중에는 다시 결제하지 마세요/);
@@ -60,8 +60,8 @@ test("order terms match the two-step purchase and recovery flow",()=>{
   assert.match(checkout,/주문 접수/);
   assert.match(checkout,/최종 금액 확인/);
 });
-test("privacy separates the browser lifetime from server records and documents checkout processing",()=>{
-  const policy=render("app/privacy/page.tsx");
+test("privacy separates the browser lifetime from server records and documents checkout processing",async()=>{
+  const policy=await render("app/privacy/page.tsx");
   assert.match(policy,/tonytony_visitor_token/);
   assert.match(policy,/세션 저장소/);
   assert.match(policy,/내부 인증용 식별자/);
@@ -70,4 +70,20 @@ test("privacy separates the browser lifetime from server records and documents c
   assert.match(policy,/서버 보관기간은 확인 중/);
   assert.ok(!policy.includes("example.com"));
   for(const link of policy.matchAll(/href="#([^"]+)"/g)) assert.ok(policy.includes('id="'+link[1]+'"'));
+});
+
+test("English notices preserve every legal link, deadline and contact",async()=>{
+  for (const file of [path+"Footer.tsx","app/privacy/page.tsx","app/terms/page.tsx"]) {
+    const english=await render(file,"en");
+    const korean=await render(file,"ko");
+    assert.match(english,/lang="en"/);
+    assert.match(korean,/lang="ko"/);
+    const links=html=>Array.from(html.matchAll(/href="([^"]+)"/g),m=>m[1]).sort();
+    assert.deepEqual(links(english),links(korean));
+    for(const link of english.matchAll(/href="#([^"]+)"/g)) assert.ok(english.includes('id="'+link[1]+'"'));
+  }
+  const terms=await render("app/terms/page.tsx","en");
+  for(const deadline of ["3 business days","7 days","3 months","30 days"]) assert.ok(terms.includes(deadline));
+  const privacy=await render("app/privacy/page.tsx","en");
+  for(const term of ["400 days","5 years","3 years","6 months","store_language"]) assert.ok(privacy.includes(term));
 });

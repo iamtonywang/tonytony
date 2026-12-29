@@ -4,9 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { accountLink } from "@/lib/productReturn";
+import { useLanguage, setLanguage } from "@/lib/language";
 import styles from "./Header.module.css";
 
-export default function Header({ isLoggedIn }: { isLoggedIn: boolean }) {
+export default function Header({ isLoggedIn, isAdmin }: { isLoggedIn: boolean; isAdmin: boolean }) {
+  const ko = useLanguage() === "ko";
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const router = useRouter();
@@ -38,16 +40,20 @@ export default function Header({ isLoggedIn }: { isLoggedIn: boolean }) {
   };
 
   return (
-    <header className={styles.header}>
-      <nav className={styles.nav} aria-label="Global navigation">
+    <header className={styles.header} translate="no">
+      <nav className={styles.nav} aria-label={ko ? "주 메뉴" : "Global navigation"}>
         <div className={styles.topRow}>
-          <Link href="/" className={styles.brand}>
+          <Link href="/" className={styles.brand} onClick={handleMenuClose}>
             TONYWANG
           </Link>
+          <div className={styles.languages} role="group" aria-label={ko ? "언어" : "Language"}>
+            <button type="button" lang="en" aria-pressed={!ko} onClick={() => setLanguage("en", () => router.refresh())}>EN</button>
+            <button type="button" lang="ko" aria-pressed={ko} onClick={() => setLanguage("ko", () => router.refresh())}>한국어</button>
+          </div>
           <button
             type="button"
             className={styles.menuButton}
-            aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={isMenuOpen ? (ko ? "메뉴 닫기" : "Close navigation menu") : (ko ? "메뉴 열기" : "Open navigation menu")}
             aria-expanded={isMenuOpen}
             aria-controls="header-menu-row"
             onClick={handleMenuToggle}
@@ -55,30 +61,35 @@ export default function Header({ isLoggedIn }: { isLoggedIn: boolean }) {
             <span className={styles.menuIcon} />
           </button>
         </div>
+        {isLoggedIn && isAdmin && (
+          <Link className={styles.owner} href="/admin" prefetch={false} onClick={handleMenuClose}>
+            {ko ? "관리자 현황" : "Admin dashboard"}
+          </Link>
+        )}
         <div
           id="header-menu-row"
           className={`${styles.menuRow} ${isMenuOpen ? styles.menuRowOpen : ""}`}
         >
           <Link href="/ourwork" className={styles.link} onClick={handleMenuClose}>
-            Our Work
+            {ko ? "연구 활동" : "Our Work"}
           </Link>
           <Link href="/why" className={styles.link} onClick={handleMenuClose}>
-            WHY?
+            {ko ? "왜?" : "WHY?"}
           </Link>
           <Link href="/products" translate="no" className={styles.link} onClick={handleMenuClose}>
             NIGAJUN
           </Link>
           <Link href="/board" className={styles.link} onClick={handleMenuClose}>
-            게시판
+            {ko ? "게시판" : "Board"}
           </Link>
           {!isLoggedIn ? (
             <Link href={accountLink("/login", pathname)} className={styles.link} onClick={handleMenuClose}>
-              Login
+              {ko ? "로그인" : "Login"}
             </Link>
           ) : (
             <>
               <Link href="/mypage" className={styles.link} onClick={handleMenuClose}>
-                MyPage
+                {ko ? "마이페이지" : "My Page"}
               </Link>
               <button
                 type="button"
@@ -96,7 +107,7 @@ export default function Header({ isLoggedIn }: { isLoggedIn: boolean }) {
                   color: "inherit",
                 }}
               >
-                {isLoggingOut ? "로그아웃중" : "Logout"}
+                {isLoggingOut ? (ko ? "로그아웃 중" : "Signing out…") : (ko ? "로그아웃" : "Logout")}
               </button>
             </>
           )}

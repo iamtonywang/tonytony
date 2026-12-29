@@ -13,7 +13,7 @@
 .text { margin: 0 auto; max-width: 760px; }
 .text p + p { margin-top: 2px; }
 .labs { margin: 8px 0; }
-.labs summary { cursor: pointer; padding: 5px; }
+.labs summary { cursor: pointer; padding: 9px; }
 .policyLinks {
   margin-top: 14px;
   display: flex;

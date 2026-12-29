@@ -1,7 +1,7 @@
 import "server-only";
-import { getMemberSession } from "@/lib/memberSession";
+import { getAdminSession } from "@/app/admin/_server/getAdminSession";
 
 export async function getHeaderSession() {
-  const member = await getMemberSession();
-  return { isLoggedIn: member.authenticated };
+  const { authenticated, isAdmin } = await getAdminSession();
+  return { isLoggedIn: authenticated, isAdmin };
 }

@@ -167,7 +167,7 @@
 .panelKorean .receipts article, .panelKorean .receipts article p {
   overflow-wrap: anywhere; text-align: left; line-height: 1.6;
 }
-.receipts article { padding: 16px; background: #12121240; border: 1px solid #ffffff45; border-radius: 12px; }
+.receipts article { padding: 16px; background: transparent; border: 1px solid #ffffff45; border-radius: 12px; }
 .receipts header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; }
 .receipts header strong { color: #ffe1b6; }
 .receipts time { font-size: 13px; }

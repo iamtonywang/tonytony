@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/language";
 import { statusText } from "@/components/Fulfillment";
 
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +19,8 @@ type RefundItem = {
 };
 
 export default function RefundsSection() {
+	const lang = useLanguage();
+	const ko = lang === "ko";
 	const [loading, setLoading] = useState(true);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const [items, setItems] = useState<RefundItem[]>([]);
@@ -49,10 +52,10 @@ export default function RefundsSection() {
 				}
 
 				setItems([]);
-				setErrorMessage(response.status === 401 ? "다시 로그인해 주세요." : "환불 목록을 불러오지 못했습니다.");
+				setErrorMessage(response.status === 401 ? "session" : "load");
 			} catch {
 				setItems([]);
-				setErrorMessage("환불 목록 요청 중 오류가 발생했습니다.");
+				setErrorMessage("load");
 			} finally {
 				setLoading(false);
 			}
@@ -64,8 +67,8 @@ export default function RefundsSection() {
 	if (loading) {
 		return (
 			<section>
-				<h2 style={{ marginBottom: 8 }}>환불</h2>
-				<p style={{ margin: 0 }}>환불 목록을 불러오는 중...</p>
+				<h2 style={{ marginBottom: 8 }}>{ko ? "환불" : "Refunds"}</h2>
+				<p style={{ margin: 0 }}>{ko ? "환불 목록을 불러오는 중..." : "Loading refunds…"}</p>
 			</section>
 		);
 	}
@@ -73,8 +76,8 @@ export default function RefundsSection() {
 	if (errorMessage) {
 		return (
 			<section>
-				<h2 style={{ marginBottom: 8 }}>환불</h2>
-				<p style={{ margin: 0 }}>{errorMessage}</p>
+				<h2 style={{ marginBottom: 8 }}>{ko ? "환불" : "Refunds"}</h2>
+				<p style={{ margin: 0 }}>{errorMessage === "session" ? ko ? "다시 로그인해 주세요." : "Please sign in again." : ko ? "환불 목록을 불러오지 못했습니다." : "Unable to load your refunds."}</p>
 			</section>
 		);
 	}
@@ -82,33 +85,33 @@ export default function RefundsSection() {
 	if (items.length === 0) {
 		return (
 			<section>
-				<h2 style={{ marginBottom: 8 }}>환불</h2>
-				<p style={{ margin: 0 }}>환불 내역이 없습니다.</p>
+				<h2 style={{ marginBottom: 8 }}>{ko ? "환불" : "Refunds"}</h2>
+				<p style={{ margin: 0 }}>{ko ? "환불 내역이 없습니다." : "No refunds yet."}</p>
 			</section>
 		);
 	}
 
 	return (
 		<section>
-			<h2 style={{ marginBottom: 8 }}>환불</h2>
+			<h2 style={{ marginBottom: 8 }}>{ko ? "환불" : "Refunds"}</h2>
 			<div className={styles.receipts}>
 				{items.map((item, index) => (
 					<article key={`${item.orderNumber ?? "refund"}-${index}`}>
 						<header>
-							<strong>환불 {statusText(item.refundStatus)}</strong>
-							<span>{item.refundAmount == null ? "-" : Number(item.refundAmount).toLocaleString("ko-KR")+"원"}</span>
+							<strong>{ko ? "환불" : "Refund"} {statusText(item.refundStatus, lang)}</strong>
+							<span>{item.refundAmount == null ? "-" : Number(item.refundAmount).toLocaleString(ko ? "ko-KR" : "en-US")+(ko ? "원" : " KRW")}</span>
 						</header>
 						<dl>
-							<dt>주문번호</dt><dd>{item.orderNumber ?? "-"}</dd>
-							<dt>주문</dt><dd>{statusText(item.orderStatus)}</dd>
-							<dt>결제</dt><dd>{statusText(item.paymentStatus)}</dd>
-							<dt>신청 사유</dt><dd>{item.refundReason || "-"}</dd>
+							<dt>{ko ? "주문번호" : "Order number"}</dt><dd>{item.orderNumber ?? "-"}</dd>
+							<dt>{ko ? "주문" : "Order"}</dt><dd>{statusText(item.orderStatus, lang)}</dd>
+							<dt>{ko ? "결제" : "Payment"}</dt><dd>{statusText(item.paymentStatus, lang)}</dd>
+							<dt>{ko ? "신청 사유" : "Reason"}</dt><dd>{item.refundReason || "-"}</dd>
 						</dl>
-						<ol aria-label="환불 진행 기록">
-							{[["신청",item.requestedAt],["승인",item.approvedAt],["거절",item.rejectedAt],["환불 완료",item.completedAt]]
-								.map(([label,at])=>at && <li key={label}>{label} · <time dateTime={at}>{new Date(at).toLocaleString("ko-KR")}</time></li>)}
+						<ol aria-label={ko ? "환불 진행 기록" : "Refund history"}>
+							{[[ko ? "신청" : "Requested",item.requestedAt],[ko ? "승인" : "Approved",item.approvedAt],[ko ? "거절" : "Declined",item.rejectedAt],[ko ? "환불 완료" : "Refunded",item.completedAt]]
+								.map(([label,at])=>at && <li key={label}>{label} · <time dateTime={at}>{new Date(at).toLocaleString(ko ? "ko-KR" : "en-US", {timeZone:"Asia/Seoul"})}</time></li>)}
 						</ol>
-						{item.refundStatus==="approved" && <p>승인된 요청입니다. 결제사 환불 결과를 기다려 주세요.</p>}
+						{item.refundStatus==="approved" && <p>{ko ? "승인된 요청입니다. 결제사 환불 결과를 기다려 주세요." : "Your request was approved. We are waiting for confirmation from the payment provider."}</p>}
 					</article>
 				))}
 			</div>

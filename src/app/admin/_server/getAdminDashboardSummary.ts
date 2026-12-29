@@ -19,7 +19,7 @@ async function visits() {
     const { data, error } = await db.rpc("admin_dashboard_site_visit_stats");
     if (!error && Number.isSafeInteger(data?.todayVisitors) && Number.isSafeInteger(data?.last7DaysUniqueVisitors) &&
         data.todayVisitors >= 0 && data.last7DaysUniqueVisitors >= data.todayVisitors)
-      return { totalLabel: String(data.todayVisitors), subLabel: "최근 7일 고유 식별자 " + data.last7DaysUniqueVisitors + "개 (KST)" };
+      return { totalLabel: String(data.todayVisitors), week: Number(data.last7DaysUniqueVisitors), subLabel: "최근 7일 고유 식별자 " + data.last7DaysUniqueVisitors + "개 (KST)" };
   } catch { /* The other counters have independent permissions. */ }
   return { totalLabel: "—", subLabel: "방문 통계를 불러오지 못했습니다." };
 }

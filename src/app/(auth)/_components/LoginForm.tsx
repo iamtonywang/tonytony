@@ -1,5 +1,7 @@
 "use client";
 
+import { authMessage } from "./authMessage";
+import { Copy, useLanguage } from "@/lib/language";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,6 +10,7 @@ import styles from "./LoginForm.module.css";
 import { accountLink } from "@/lib/productReturn";
 
 export default function LoginForm({destination}: {destination: string}) {
+  const ko = useLanguage() === "ko";
   const router = useRouter();
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
@@ -71,14 +74,14 @@ export default function LoginForm({destination}: {destination: string}) {
         <main>
           <div className={styles.headerText}>
             <h1 className={styles.brand}>TONYWANG</h1>
-            <p className={styles.sub}>Plant Cell Genetic Protein Laboratory</p>
-            <p className={styles.sub}>Molecular Bio-Bio Technology</p>
-            <p className={styles.desc}>Hi, I wish you all the best for being my friend</p>
+            <p className={styles.sub}><Copy en="Plant Cell Genetic Protein Laboratory" ko="식물세포 유전자 단백질 연구소" /></p>
+            <p className={styles.sub}><Copy en="Molecular Bio-Bio Technology" ko="분자 생명공학" /></p>
+            <p className={styles.desc}><Copy en="Hi, I wish you all the best for being my friend" ko="만나서 반갑습니다. 당신의 행복을 기원합니다." /></p>
           </div>
           <form className={styles.form} onSubmit={onSubmit}>
             <div>
               <label htmlFor="login_id" className={styles.centerText}>
-                Login ID
+                <Copy en="Login ID" ko="로그인 아이디" />
               </label>
               <input
                 id="login_id"
@@ -92,7 +95,7 @@ export default function LoginForm({destination}: {destination: string}) {
             </div>
             <div>
               <label htmlFor="password" className={styles.centerText}>
-                Password
+                <Copy en="Password" ko="비밀번호" />
               </label>
               <input
                 id="password"
@@ -105,18 +108,18 @@ export default function LoginForm({destination}: {destination: string}) {
               />
             </div>
             {error ? (
-              <p role="alert" style={{ color: "crimson" }}>
-                {error}
+              <p role="alert" style={{ color: "#fff", background: "#612432" }}>
+                {ko ? error : authMessage(error)}
               </p>
             ) : null}
-            {success ? <p style={{ color: "green" }}>{success}</p> : null}
+            {success ? <p style={{ color: "#e5ffdc" }}>{ko ? success : authMessage(success)}</p> : null}
             <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Submitting..." : "Login"}
+              {isSubmitting ? (ko ? "처리 중…" : "Signing in…") : (ko ? "로그인" : "Login")}
             </button>
 
             <div className={styles.signup}>
               <p style={{ marginTop: 12 }}>
-                <Link href={accountLink("/signup", destination)}>회원가입</Link>
+                <Link href={accountLink("/signup", destination)}><Copy en="Sign up" ko="회원가입" /></Link>
               </p>
             </div>
           </form>
