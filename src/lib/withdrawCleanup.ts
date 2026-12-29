@@ -21,16 +21,32 @@ export async function finishWithdrawal(admin: Admin, id: string) {
 
 // Each RPC leases at most four eligible closures for two minutes. Never claim
 // an extra batch just to count it. A full final batch means more work is possible.
-export async function retryWithdrawals() {
+export async function retryWithdrawals(cronAgent: boolean) {
+  const run = crypto.randomUUID();
+  const record = async (state: string, claimed: number, completed: number) => {
+    try {
+      const { data, error } = await getSupabaseAdminClient().rpc("store_privacy_run_v1", {
+        p_run: run, p_agent: cronAgent, p_state: state, p_claimed: claimed, p_completed: completed,
+      }).abortSignal(AbortSignal.timeout(3500));
+      if (!error && data === true) return true;
+    } catch {
+      // A failed journal must not stop the withdrawal and payment queues.
+    }
+    console.error("[privacy] check run journal and pending queue", { state });
+    return false;
+  };
+  const started = await record("started", 0, 0);
+
   const seen = new Set<string>();
   const deadline = Date.now() + 8000;
   let completed = 0;
-  const result = (state: "drained" | "limit" | "unavailable") => {
+  const result = async (state: "drained" | "limit" | "unavailable") => {
     const summary = { state, claimed: seen.size, completed, unconfirmed: seen.size - completed };
     const ok = state === "drained" && !summary.unconfirmed;
     if (ok) console.info("[withdraw] scheduled scan", summary);
     else console.error("[withdraw] scheduled scan needs attention", summary);
-    return ok;
+    const recorded = started && await record(state, seen.size, completed);
+    return ok && recorded;
   };
   try {
     const admin = getSupabaseAdminClient();

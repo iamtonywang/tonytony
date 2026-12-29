@@ -20,11 +20,16 @@ const paid = { orderId: item.orderId, paymentKey: item.paymentKey, totalAmount: 
 function fixture() {
   const env = { VERCEL_ENV: "production", TOSS_LIVE_ENABLED: "true", TOSS_MID: "fixture",
     TOSS_SECRET_KEY: "live_sk_fixture", TOSS_WEBHOOK_SECURITY_KEY: security, CRON_SECRET: token };
-  const state = { env, jobs: [item], provider: paid, calls: [], requests: [], cleanup: [] };
+  const state = { env, jobs: [item], provider: paid, calls: [], requests: [], cleanup: [], runs: [] };
   const db = { auth: { admin: { async updateUserById(id, attrs) {
     state.cleanup.push("rotate");
     return { data: { user: { id, email: attrs.email } } };
-  } } }, async rpc(name, params) {
+  } } }, rpc(name, params) {
+    if(name==="store_privacy_run_v1") return {abortSignal:async()=>{
+      state.runs.push(params);
+      if (state.journalFault===params.p_state) throw Error("journal");
+      return {data:params.p_state==="started" || !state.remaining};
+    }};
     if (name === "cleanup_withdrawn_v1") {
       state.cleanup.push(params.p_auth ? "ack" : "claim");
       return { data: params.p_auth ? !state.ackError : state.batches?.shift() ?? state.queue ?? [] };
@@ -57,8 +62,8 @@ function fixture() {
       headers:{"tosspayments-webhook-transmission-time":time,
         "tosspayments-webhook-signature":"v1:"+Buffer.alloc(32).toString("base64")+", v1:"+signature}}),"webhook");
   };
-  state.scan = (secret=token,origin=host) => handle(new Request(origin+"/api/payments/recover",{
-    headers:{Authorization:"Bearer "+secret}}),"scan");
+  state.scan = (secret=token,origin=host,agent="") => handle(new Request(origin+"/api/payments/recover",{
+    headers:{Authorization:"Bearer "+secret,"user-agent":agent}}),"scan");
   return state;
 }
 test("webhook verifies fresh raw signature, scheduled scans require correct scope and secret",async()=>{
@@ -185,4 +190,28 @@ test("scan accepts only authenticated production cron on the current deployment"
   assert.deepEqual(f.cleanup,[]);
   assert.deepEqual(f.calls,[]);
   assert.equal((await f.scan(token,origin)).status,200);
+});
+
+test("only authenticated scans write non-identifying start and completion records",async()=>{
+  const f=fixture();
+  await f.scan("invalid");
+  await f.send();
+  assert.equal(f.runs.length,0);
+  f.env.TOSS_LIVE_ENABLED="false";
+  assert.equal((await f.scan(token,host,"vercel-cron/1.0")).status,200);
+  assert.deepEqual(f.runs.map(r=>r.p_state),["started","drained"]);
+  assert.equal(f.runs[0].p_run,f.runs[1].p_run);
+  assert.equal(f.runs[0].p_agent,true);
+  assert.deepEqual(Object.keys(f.runs[1]).sort(),["p_agent","p_claimed","p_completed","p_run","p_state"]);
+});
+test("journal failure and deferred cleanup surface without blocking payment recovery",async()=>{
+  for(const fault of ["started","drained","queue"]){
+    const f=fixture();
+    f.journalFault=fault;
+    f.remaining=fault==="queue";
+    assert.equal((await f.scan()).status,503);
+    assert.ok(f.cleanup.includes("claim"));
+    if(f.remaining) assert.deepEqual(f.runs.map(r=>r.p_state),["started","drained"]);
+    assert.equal(f.calls.at(-1).name,"direct_post_verified_v1");
+  }
 });

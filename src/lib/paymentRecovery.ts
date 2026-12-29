@@ -76,7 +76,7 @@ export async function handleRecovery(req: Request, mode: "webhook" | "scan") {
     const token = Buffer.from(req.headers.get("authorization") ?? "");
     const expected = Buffer.from("Bearer " + env.CRON_SECRET);
     if (token.length !== expected.length || !timingSafeEqual(token, expected)) return reply(401);
-    cleaned = await retryWithdrawals();
+    cleaned = await retryWithdrawals(req.headers.get("user-agent") === "vercel-cron/1.0");
     if (env.TOSS_LIVE_ENABLED !== "true") return reply(cleaned ? 200 : 503, { cleaned });
   }
   if (env.TOSS_LIVE_ENABLED !== "true" || !secret?.startsWith("live_sk_") || !merchant?.trim()) return reply(503);
