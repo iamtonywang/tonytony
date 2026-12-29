@@ -39,7 +39,9 @@ async function run({ result = "withdrawn", extra, site = "same-origin", rotated 
       return rotated ? { data: { user: { id, email: attrs.email } } } : { error: true };
     } } },
   };
+  const expired = [];
   const mocks = {
+    "next/headers": { cookies: async () => ({ delete: name => expired.push(name) }) },
     "@supabase/supabase-js": { createClient: () => verifier },
     "@/lib/memberSession": { getMemberSession: () => ({ authenticated: true, userId: 7 }) },
     "@/lib/supabase/server": { getSupabaseServerClient: () => ({ auth: { signOut, getUser: () => ({ data: { user } }) } }) },
@@ -57,7 +59,7 @@ async function run({ result = "withdrawn", extra, site = "same-origin", rotated 
     method: "POST", headers: { "content-type": "application/json", "sec-fetch-site": site },
     body: JSON.stringify({ revision, confirm: "탈퇴", password: "secret", ...extra }),
   }));
-  return { events, status: res.status, body: await res.json() };
+  return { events, expired, status: res.status, body: await res.json() };
 }
 
 test("withdrawal rejects cross-origin, forged ID, missing confirmation, invalid password", async () => {
@@ -82,4 +84,11 @@ test("withdrawal revokes sessions after commit and reports partial auth cleanup 
     assert.equal(Boolean(r.body.message), !rotated);
   }
   assert.ok((await run({ ack: false })).body.message);
+});
+
+test("visitor identifier expires only after committed membership closure", async () => {
+  for (const result of ["admin", "pending", "denied", "stale", "unknown"])
+    assert.deepEqual((await run({ result })).expired, []);
+  for (const rotated of [true, false])
+    assert.deepEqual((await run({ rotated })).expired, ["tonytony_visitor_token"]);
 });

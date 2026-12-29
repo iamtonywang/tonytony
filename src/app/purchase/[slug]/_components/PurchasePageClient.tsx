@@ -1,5 +1,7 @@
 "use client";
 
+import { releaseConfirmedRequest } from "@/lib/checkoutSession";
+
 import { useLanguage } from "@/lib/language";
 
 import { useCallback, useRef, useState } from "react";
@@ -112,9 +114,9 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
         return result;
       };
       const finish = (number: string) => {
+        if (!releaseConfirmedRequest(keySlot, key, number)) throw Error("invalid receipt");
         setOrderId(number);
         setSubmitMessage((ko ? "접수된 주문번호 " : "Order received · ") + number + (ko ? " · 결제 대기" : " · Awaiting payment"));
-        sessionStorage.removeItem(keySlot);
       };
       // A lost response must be reconciled before a fresh quote, including after reload.
       if (previous) {

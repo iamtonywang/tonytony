@@ -391,13 +391,17 @@ test("double click, lost response and reload preserve one request key", async ()
     if (props.onLookupResult) selectAddress = props.onLookupResult;
     return null;
   };
-  const require = id => id === "@/lib/language" ? { useLanguage: () => "ko" } : id === "react" ? react : id === "react/jsx-runtime" ? { jsx, jsxs: jsx } : { default: {} };
+  const storage = {};
+  const require = id => id === "@/lib/checkoutSession" ? storage : id === "@/lib/language" ? { useLanguage: () => "ko" } : id === "react" ? react : id === "react/jsx-runtime" ? { jsx, jsxs: jsx } : { default: {} };
   const exports = {};
   const fileName = "src/app/purchase/[slug]/_components/PurchasePageClient.tsx";
   const js = ts.transpileModule(readFileSync(fileName, "utf8"), {
     fileName, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText;
   const sessionStorage = { getItem: k => saved.get(k), setItem: (k, v) => saved.set(k, v), removeItem: k => saved.delete(k) };
+  vm.runInNewContext(ts.transpileModule(readFileSync("src/lib/checkoutSession.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, { exports: storage, sessionStorage });
   let committed = false, loseStatus = true;
   const fetch = async (_, init) => {
     const req = JSON.parse(init.body);

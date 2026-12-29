@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { getMemberSession } from "@/lib/memberSession";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -51,6 +52,12 @@ export async function POST(request: Request) {
     // End sessions before rotating credentials, which can invalidate the current token.
     const signedOut = await db.auth.signOut({ scope: "global" }).then(r => !r.error).catch(() => false);
     const rotated = await finishWithdrawal(admin, user.id);
+    // Retire this browser's old visitor identifier only after membership closure.
+    try {
+      (await cookies()).delete("tonytony_visitor_token");
+    } catch {
+      console.warn("[withdraw] visitor cookie expiry unavailable");
+    }
     if (!signedOut || !rotated) {
       console.error("[withdraw] auth cleanup incomplete", { signedOut, rotated });
       return Response.json({ ok: true, message: "회원 탈퇴는 처리됐습니다. 인증 정보 정리 또는 로그아웃 확인이 필요합니다. 고객센터에 문의해 주세요." });

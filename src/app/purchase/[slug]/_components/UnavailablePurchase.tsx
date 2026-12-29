@@ -1,5 +1,7 @@
 "use client";
 
+import { releaseConfirmedRequest } from "@/lib/checkoutSession";
+
 import { useLanguage } from "@/lib/language";
 
 import { useState } from "react";
@@ -10,7 +12,8 @@ export default function UnavailablePurchase({ slug }: { slug: string }) {
   const [message, setMessage] = useState("");
   const check = async () => {
     try {
-      const key = sessionStorage.getItem("checkout.v1:" + slug);
+      const slot = "checkout.v1:" + slug;
+      const key = sessionStorage.getItem(slot);
       if (!key) {
         setMessage((ko ? "이 탭에 저장된 요청이 없습니다. 마이페이지에서 주문 내역을 확인해 주세요." : "No request is saved in this tab. Check your orders on My Page."));
         return;
@@ -20,7 +23,8 @@ export default function UnavailablePurchase({ slug }: { slug: string }) {
         body: JSON.stringify({ action: "status", key }), signal: AbortSignal.timeout(20000),
       });
       const result = await response.json();
-      setMessage(response.ok && result.state === "committed"
+      setMessage(response.ok && result?.ok === true && result.state === "committed" &&
+        releaseConfirmedRequest(slot, key, result.orderNumber)
         ? (ko ? "접수된 주문번호 " : "Order received · ") + result.orderNumber
         : (ko ? "접수 여부를 확인하지 못했습니다. 마이페이지에서 확인해 주세요." : "We could not verify your order. Check My Page."));
     } catch {
