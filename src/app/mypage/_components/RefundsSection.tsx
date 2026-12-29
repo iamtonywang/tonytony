@@ -2,11 +2,12 @@
 import { statusText } from "@/components/Fulfillment";
 
 import { useEffect, useRef, useState } from "react";
+import styles from "./MyPage.module.css";
 
 type RefundItem = {
 	orderNumber: string | null;
 	refundStatus: string | null;
-	refundAmount: number | null;
+	refundAmount: number | string | null;
 	refundReason: string | null;
 	requestedAt: string | null;
 	approvedAt: string | null;
@@ -90,19 +91,24 @@ export default function RefundsSection() {
 	return (
 		<section>
 			<h2 style={{ marginBottom: 8 }}>환불</h2>
-			<div style={{ display: "grid", gap: 8 }}>
+			<div className={styles.receipts}>
 				{items.map((item, index) => (
-					<article key={`${item.orderNumber ?? "refund"}-${index}`} style={{ border: "1px solid #ddd", padding: 8 }}>
-						<p style={{ margin: "0 0 4px 0" }}>주문번호: {item.orderNumber ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>환불상태: {item.refundStatus ? statusText(item.refundStatus) : "해당 없음"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>환불금액: {item.refundAmount ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>환불사유: {item.refundReason ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>요청시각: {item.requestedAt ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>승인시각: {item.approvedAt ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>거절시각: {item.rejectedAt ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>완료시각: {item.completedAt ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>결제상태: {statusText(item.paymentStatus)}</p>
-						<p style={{ margin: 0 }}>주문상태: {statusText(item.orderStatus)}</p>
+					<article key={`${item.orderNumber ?? "refund"}-${index}`}>
+						<header>
+							<strong>환불 {statusText(item.refundStatus)}</strong>
+							<span>{item.refundAmount == null ? "-" : Number(item.refundAmount).toLocaleString("ko-KR")+"원"}</span>
+						</header>
+						<dl>
+							<dt>주문번호</dt><dd>{item.orderNumber ?? "-"}</dd>
+							<dt>주문</dt><dd>{statusText(item.orderStatus)}</dd>
+							<dt>결제</dt><dd>{statusText(item.paymentStatus)}</dd>
+							<dt>신청 사유</dt><dd>{item.refundReason || "-"}</dd>
+						</dl>
+						<ol aria-label="환불 진행 기록">
+							{[["신청",item.requestedAt],["승인",item.approvedAt],["거절",item.rejectedAt],["환불 완료",item.completedAt]]
+								.map(([label,at])=>at && <li key={label}>{label} · <time dateTime={at}>{new Date(at).toLocaleString("ko-KR")}</time></li>)}
+						</ol>
+						{item.refundStatus==="approved" && <p>승인된 요청입니다. 결제사 환불 결과를 기다려 주세요.</p>}
 					</article>
 				))}
 			</div>

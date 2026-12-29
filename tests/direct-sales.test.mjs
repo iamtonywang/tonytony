@@ -6,10 +6,10 @@ import vm from "node:vm";
 import ts from "typescript";
 
 // Run the source with a closed import map, synthetic identities and no network.
-function fixture(status = "active", admin = null) {
+function fixture(status = "active", admin = null, authFlags = {}) {
   const env = { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321" };
   const writes = {}, reads = [];
-  const uid = status === "guest" ? null : { id: "fixture" };
+  const uid = status === "guest" ? null : { id: "fixture", ...authFlags };
   const rows = {
     users: [{ id: 7, auth_user_id: "fixture", login_id: "member", user_status: status }],
     admins: admin ? [{ user_id: 7, admin_status: admin, admin_role: "operator" }] : [],
@@ -131,6 +131,12 @@ test("order endpoint closes unconfigured sales and rejects cross-site writes wit
 });
 
 const adminPath = "@/app/admin/_server/";
+test("banned and deleted identities cannot use a still-active staff row", async()=>{
+  for (const flags of [{banned_until:"2999-01-01T00:00:00Z"},{deleted_at:"2020-01-01T00:00:00Z"},{banned_until:"invalid"}]) {
+    const {load}=fixture("active","active",flags);
+    assert.equal((await load(adminPath+"getAdminSession").getAdminSession()).isAdmin,false);
+  }
+});
 for (const status of ["guest", "blocked", "withdrawn", "active"]) {
   test("session and checkout " + status, async () => {
     const { load, reads, writes, order } = fixture(status);
@@ -359,8 +365,12 @@ test("double click, lost response and reload preserve one request key", async ()
     return [hooks[slot], next => { hooks[slot] = next; }];
   };
   const react = { useState, useRef: current => useState({ current })[0], useCallback: f => f };
-  let submit;
-  const jsx = (type, props) => { if (props.onSubmitClick) submit = props; return null; };
+  let submit, selectAddress;
+  const jsx = (type, props) => {
+    if (props.onSubmitClick) submit = props;
+    if (props.onLookupResult) selectAddress = props.onLookupResult;
+    return null;
+  };
   const require = id => id === "react" ? react : id === "react/jsx-runtime" ? { jsx, jsxs: jsx } : { default: {} };
   const exports = {};
   const fileName = "src/app/purchase/[slug]/_components/PurchasePageClient.tsx";
@@ -383,6 +393,10 @@ test("double click, lost response and reload preserve one request key", async ()
     index = 0;
     exports.default({ aggregateData: { offer: { slug: "item", unit: "900.00" }, buyerDefaults: { name: "private" } } });
   };
+  render();
+  await submit.onSubmitClick();
+  assert.equal(sent.length,0);
+  selectAddress("00000","test");
   render();
   await Promise.all([submit.onSubmitClick(), submit.onSubmitClick()]);
   render();

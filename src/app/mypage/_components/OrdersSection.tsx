@@ -1,7 +1,5 @@
 "use client";
-import { statusText } from "@/components/Fulfillment";
-
-import Fulfillment from "@/components/Fulfillment";
+import Fulfillment, {statusText} from "@/components/Fulfillment";
 import CardPayment from "@/app/purchase/[slug]/_components/CardPayment";
 
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +11,7 @@ type OrderItem = {
 	orderNumber: string | null;
 	orderStatus: string | null;
 	paymentStatus: string | null;
-	finalAmount: number | null;
+	finalAmount: number | string | null;
 	orderedAt: string | null;
 	refundExists: boolean;
 	refundStatus: string | null;
@@ -93,19 +91,22 @@ export default function OrdersSection({ canPay }: { canPay: boolean }) {
 
 	return (
 		<section>
-			<h2 style={{ marginBottom: 8 }}>주문</h2>
-			<div style={{ display: "grid", gap: 8 }}>
+			<h2 style={{ marginBottom: 8 }}>주문 내역</h2>
+			<p>각 주문의 내역을 열면 배송·회수 운송장과 현재 가능한 요청을 확인할 수 있습니다.</p>
+			<div className={styles.receipts}>
 				{items.map((item, index) => (
-					<article key={`${item.orderNumber ?? "order"}-${index}`} style={{ border: "1px solid #ddd", padding: 8 }}>
-						<p style={{ margin: "0 0 4px 0" }}>상품: {item.products.join(", ") || "정보 확인 필요"}</p>
-            <p>주문번호: {item.orderNumber ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>주문상태: {statusText(item.orderStatus)}</p>
-						<p style={{ margin: "0 0 4px 0" }}>결제상태: {statusText(item.paymentStatus)}</p>
-						<p style={{ margin: "0 0 4px 0" }}>최종금액: {item.finalAmount == null ? "-" : Number(item.finalAmount).toLocaleString("ko-KR") + "원"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>주문시각: {item.orderedAt ? new Date(item.orderedAt).toLocaleString("ko-KR") : "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>환불 이력: {item.refundExists ? "있음" : "없음"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>환불상태: {item.refundStatus ? statusText(item.refundStatus) : "해당 없음"}</p>
-						<p style={{ margin: 0 }}>결제수단: {statusText(item.paymentMethod)}</p>
+					<article key={`${item.orderNumber ?? "order"}-${index}`}>
+						<header>
+							<strong>{item.orderStatus==="completed" && item.direct ? "배송 완료" : statusText(item.orderStatus)}</strong>
+							{item.orderedAt && <time dateTime={item.orderedAt}>{new Date(item.orderedAt).toLocaleString("ko-KR")}</time>}
+						</header>
+						<h3>{item.products.join(", ") || "상품 정보 확인 필요"}</h3>
+						<dl>
+							<dt>주문번호</dt><dd>{item.orderNumber ?? "-"}</dd>
+							<dt>결제</dt><dd>{statusText(item.paymentMethod)} · {statusText(item.paymentStatus)}</dd>
+							<dt>주문 금액</dt><dd>{item.finalAmount == null ? "-" : Number(item.finalAmount).toLocaleString("ko-KR") + "원"}</dd>
+							{item.refundExists && <><dt>환불</dt><dd>{statusText(item.refundStatus)}</dd></>}
+						</dl>
 						{canPay && item.direct && item.orderNumber && item.paymentMethod === "card" &&
 							item.orderStatus === "pending" && item.paymentStatus === "pending" &&
 							<CardPayment key={item.orderNumber} orderId={item.orderNumber} resume />}

@@ -8,10 +8,20 @@ export const descriptions = {
 };
 export const charges = { shipping: "기본 배송비", freeAt: "무료배송 기준액", returnFee: "반품비", exchangeFee: "교환비" };
 export const checks: Record<string,string> = {
-  ...descriptions, fees: "배송·회수 요금 및 지역 설정", stock: "가용 재고", price: "유효한 원화 가격",
+  ...descriptions, operations:"배송·취소·환불 처리 가능 여부", fees: "배송·회수 요금 및 지역 설정", stock: "가용 재고", price: "유효한 원화 가격",
   status: "판매 가능한 상품 상태", payment: "결제 및 환불 연동"
 };
 export type Terms = Record<string, string | number | Record<string, number>>;
+export const policyFields = ["shipping","freeAt","regions","returnFee","exchangeFee","returnAddress","delivery","returns"];
+// Populate only from confirmed final packaging and published product assets.
+// Never put private evidence or credentials in client-visible content.
+export const productLabels: Readonly<Record<string,Readonly<Partial<Record<"package"|"maker"|"seller"|"classification"|"expiry"|"instructions"|"image"|"source",string>>>>> = {
+  "nigajun-44": {package:"50mL"},
+};
+export function matchesLabel(sku:string,data:Terms) {
+  const label:Record<string,string|undefined> = productLabels[sku]??{};
+  return Object.keys(descriptions).filter(k=>!policyFields.includes(k)).every(k=>label[k]?.trim() && data[k]===label[k]);
+}
 export function readTerms(form: FormData) {
   const data: Terms = {};
   for (const k of Object.keys(descriptions)) {

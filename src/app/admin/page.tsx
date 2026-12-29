@@ -1,153 +1,28 @@
-import { boardKinds } from "./_server/boardAccess";
-import { cash } from "./_server/cash";
-
-import type { CSSProperties } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "./_server/getAdminSession";
-import Link from "next/link";
-
 import { getAdminDashboardSummary } from "./_server/getAdminDashboardSummary";
+import { shop } from "./_server/shop";
+import styles from "./store.module.css";
 
 export default async function Page() {
-	if (!(await getAdminSession()).isAdmin) redirect("/");
-	const summary = await getAdminDashboardSummary();
-
-	const moduleLinkStyle = {
-		display: "inline-flex",
-		alignItems: "center",
-		justifyContent: "center",
-		padding: "10px 14px",
-		border: "1px solid rgba(255,255,255,0.1)",
-		borderRadius: 10,
-		fontSize: 14,
-		cursor: "pointer",
-		transition: "all 0.2s ease",
-		textDecoration: "none",
-		color: "rgba(255,255,255,0.92)",
-	};
-
-	const statCardStyle: CSSProperties = {
-		border: "1px solid rgba(255,255,255,0.2)",
-		padding: "8px 12px",
-		borderRadius: 6,
-		textAlign: "center" as const,
-		boxSizing: "border-box",
-		width: "100%",
-	};
-
-	const statTitleStyle = {
-		fontSize: 13,
-		display: "block",
-		marginBottom: 4,
-		color: "rgba(255,255,255,0.95)",
-	};
-
-	const statPrimaryStyle = {
-		fontSize: 22,
-		fontWeight: 600 as const,
-		lineHeight: 1.15,
-		color: "#ffffff",
-	};
-
-	const statSecondaryStyle = {
-		fontSize: 11,
-		lineHeight: 1.35,
-		marginTop: 4,
-		color: "rgba(255,255,255,0.78)",
-	};
-
-	return (
-		<div style={{ textAlign: "center" }}>
-			<h1 style={{ margin: "10px 0 12px" }}>Admin Dashboard</h1>
-
-			<style
-				dangerouslySetInnerHTML={{
-					__html: `
-.admin-module-link:hover {
-  background: rgba(255,255,255,0.05);
-  border-color: rgba(255,255,255,0.2);
-}
-`,
-				}}
-			/>
-
-			<div
-				style={{
-					display: "grid",
-					gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-					gap: 10,
-					maxWidth: 520,
-					margin: "0 auto",
-				}}
-			>
-				{summary.users && (
-					<Link href="/admin/users" className="admin-module-link" style={moduleLinkStyle}> 회원 조회
-					</Link>
-				)}
-				{(await boardKinds()).length > 0 && <Link href="/admin/boards" className="admin-module-link" style={moduleLinkStyle}>통합 게시판</Link>}
-				<Link href="/admin/fulfillment" className="admin-module-link" style={moduleLinkStyle}>
-					배송 · 취소 · 반품
-				</Link>
-				<Link href="/admin/access" className="admin-module-link" style={moduleLinkStyle}>업무 권한</Link>
-				<Link href="/admin/products" className="admin-module-link" style={moduleLinkStyle}>
-					products
-				</Link>
-				{(await cash({ operation: "access" })).state === "ok" &&
-					<Link href="/admin/cash" className="admin-module-link" style={moduleLinkStyle}>회사 입금 대조</Link>}
-				{summary.orders && (
-					<Link href="/admin/orders" className="admin-module-link" style={moduleLinkStyle}> 주문 조회
-					</Link>
-				)}
-				{summary.refunds && (
-					<Link href="/admin/refunds" className="admin-module-link" style={moduleLinkStyle}> 환불 조회
-					</Link>
-				)}
-			</div>
-
-			<div
-				style={{
-					marginTop: 16,
-					display: "grid",
-					gridTemplateColumns: "1fr",
-					gap: 10,
-					maxWidth: 440,
-					width: "100%",
-					marginLeft: "auto",
-					marginRight: "auto",
-					padding: "0 4px",
-				}}
-			>
-				<div id="visits" style={statCardStyle}>
-					<strong style={statTitleStyle}>오늘의 고유 방문 식별자 (KST)</strong>
-					<div style={statPrimaryStyle}>{summary.visits.totalLabel}</div>
-					<div style={statSecondaryStyle}>{summary.visits.subLabel}</div>
-          <div style={statSecondaryStyle}>회원 계정과 비회원 브라우저를 각각 집계합니다.</div>
-				</div>
-
-				{summary.users && <div style={statCardStyle}>
-          <strong style={statTitleStyle}>회원가입 통계</strong>
-          <div style={statPrimaryStyle}>{summary.users.total}명</div>
-          <div style={statSecondaryStyle}>최근 7일 가입 {summary.users.recent}명</div>
-        </div>}
-        {summary.orders && <div style={statCardStyle}>
-          <strong style={statTitleStyle}>주문 요약</strong>
-          <div style={statPrimaryStyle}>{summary.orders.total}건</div>
-          <div style={statSecondaryStyle}>결제 대기 {summary.orders.pending}건</div>
-        </div>}
-        {summary.refunds && <div style={statCardStyle}>
-          <strong style={statTitleStyle}>환불 요약</strong>
-          <div style={statPrimaryStyle}>{summary.refunds.total}건</div>
-          <div style={statSecondaryStyle}>요청 {summary.refunds.pending}건 · 승인 {summary.refunds.approved}건</div>
-        </div>}
-        {summary.alerts && <div style={statCardStyle}>
-          <strong style={statTitleStyle}>처리 대기</strong>
-          <div style={statPrimaryStyle}>{summary.alerts.totalPendingCount}건</div>
-          <div style={statSecondaryStyle}>{summary.alerts.breakdownLabel}</div>
-        </div>}
-        <p>권한이 있는 업무의 통계와 조회 메뉴만 표시합니다.</p>
-        {[summary.users, summary.orders, summary.refunds].includes(undefined) &&
-          <p role="alert">일부 통계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
-      </div>
+  if (!(await getAdminSession()).isAdmin) redirect("/");
+  const [summary,store]=await Promise.all([getAdminDashboardSummary(),shop()]);
+  const zero=store?.items.filter(i=>i.qty===0).length;
+  const unknown=store?.items.filter(i=>i.qty===null).length;
+  return <main>
+    <h1>쇼핑몰 현황</h1>
+    {!store ? <p role="alert">운영자 권한 또는 연결 상태를 확인하세요.</p> :
+      <p>주문 처리 정책 {store.ready?"준비됨":"확인 필요"} · 판매 설정 켜짐 {store.items.filter(i=>i.enabled).length}종</p>}
+    <div className={styles.grid}>
+      {summary.orders && <Link href="/admin/orders" className={styles.card}>주문 내역<strong>{summary.orders.total}건</strong><small>결제 대기 {summary.orders.pending}건</small></Link>}
+      {summary.refunds && <Link href="/admin/refunds" className={styles.card}>취소·환불<strong>요청 {summary.refunds.pending}건</strong><small>승인 {summary.refunds.approved}건 · 전체 {summary.refunds.total}건</small></Link>}
+      <Link href="/admin/fulfillment" className={styles.card}>주문 처리<strong>배송·반품 →</strong><small>주문 선택 및 처리 이력</small></Link>
+      {store && <Link href="/admin/products" className={styles.card}>상품 {store.items.length}종<strong>재고 소진 {zero}종</strong><small>재고 미등록 {unknown}종</small></Link>}
+      {store && <Link href="/admin/cash" className={styles.card}>직접 주문 누적 승인액<strong>{Number(store.approved).toLocaleString("ko-KR")}원</strong><small>환불 완료 {Number(store.refunded).toLocaleString("ko-KR")}원 · 입금 대조 →</small></Link>}
+      {summary.users && <Link href="/admin/users" className={styles.card}>회원<strong>{summary.users.total}명</strong><small>최근 7일 가입 {summary.users.recent}명</small></Link>}
+      <div className={styles.card} id="visits">오늘의 고유 방문 식별자 (KST)<strong>{summary.visits.totalLabel}</strong><small>{summary.visits.subLabel}</small><small>회원 계정과 비회원 브라우저를 각각 집계합니다.</small></div>
     </div>
-  );
+    {[summary.users,summary.orders,summary.refunds].includes(undefined) && <p role="alert">일부 통계를 불러오지 못했습니다.</p>}
+  </main>;
 }

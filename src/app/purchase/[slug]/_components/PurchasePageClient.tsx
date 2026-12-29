@@ -49,16 +49,13 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
     if (field === "buyerEmail") setBuyerEmail(value);
   };
 
-  const handleAddressChange = (field: "zipcode" | "address1" | "address2", value: string) => {
-    if (field === "zipcode") setZipcode(value);
-    if (field === "address1") setAddress1(value);
-    if (field === "address2") setAddress2(value);
-  };
-
+  const [matched, setMatched] = useState(false);
   const handleAddressLookupResult = useCallback((nextZipcode: string, nextAddress1: string) => {
+    if (nextZipcode !== zipcode || nextAddress1 !== address1) setAddress2("");
     setZipcode(nextZipcode);
     setAddress1(nextAddress1);
-  }, []);
+    setMatched(true);
+  }, [zipcode, address1]);
 
   const handlePaymentChange = (field: "paymentMethod", value: string) => {
     if (field === "paymentMethod") setPaymentMethod(value);
@@ -127,6 +124,10 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
         }
       }
       checking = false;
+      if (!matched) {
+        setSubmitMessage("우편번호 찾기에서 배송지를 선택한 뒤 금액을 확인해 주세요.");
+        return;
+      }
       const input = {
         ...aggregateData.offer, ...receiver, quantity, buyerName, buyerPhone, buyerEmail,
         zipcode, address1, address2, paymentMethod, agreeToTerms,
@@ -195,7 +196,9 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
           zipcode={zipcode}
           address1={address1}
           address2={address2}
-          onChange={handleAddressChange}
+          onDetail={setAddress2}
+          matched={matched}
+          disabled={isSubmitting || !!accepted || complete}
           onLookupResult={handleAddressLookupResult}
         />
 

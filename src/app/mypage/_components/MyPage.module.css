@@ -162,3 +162,18 @@
   border-radius: 6px;
 }
 .adminLink:hover, .adminLink:focus-visible { color: #ff7f00; }
+
+.receipts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 16px 0; }
+.panelKorean .receipts article, .panelKorean .receipts article p {
+  overflow-wrap: anywhere; text-align: left; line-height: 1.6;
+}
+.receipts article { padding: 16px; background: #12121240; border: 1px solid #ffffff45; border-radius: 12px; }
+.receipts header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; }
+.receipts header strong { color: #ffe1b6; }
+.receipts time { font-size: 13px; }
+.receipts h3 { font-size: 16px; margin-block: 12px; }
+.receipts dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 12px 0; }
+.receipts dt { color: #eee; font-size: 14px; }
+.receipts dd { margin: 0; }
+.receipts article > ol { margin: 12px 0; padding: 12px 0 0; border-top: 1px solid #ffffff55; list-style: none; }
+.receipts a { text-decoration: underline; }

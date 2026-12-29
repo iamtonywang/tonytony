@@ -1,0 +1,17 @@
+.shell { text-align:left; color:#f6f3ed; line-height:1.6; overflow-wrap:anywhere; }
+.nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:6px; margin:0 0 32px; }
+.nav a,.card { color:inherit; border:1px solid #8888; border-radius:8px; padding:12px; text-decoration:none; }
+.nav a { text-align:center; font-size:14px; }
+.nav a:hover,.nav a:focus-visible,.grid a:hover,.grid a:focus-visible { background:#eae3d5; color:#1d1a16; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:14px; margin:20px 0 32px; }
+.card { display:grid; gap:6px; padding:20px; background:#15151542; }
+.card strong { font-size:clamp(20px,3vw,28px); font-weight:500; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+.card small { font-size:14px; opacity:.86; }
+.shell h1 { font-size:28px; font-weight:500; margin:12px 0; }
+.shell h2 { font-size:20px; margin:12px 0; }
+.shell a:focus-visible { outline:2px solid currentColor; }
+.shell input,.shell select,.shell textarea,.shell button { max-width:100%; box-sizing:border-box; }
+.shell button { min-height:42px; }
+.shell fieldset { min-width:0; }
+@media(max-width:640px){.shell input,.shell select,.shell textarea {font-size:16px}}
+@media(max-width:540px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.nav a:first-child{grid-column:1/-1}.card{padding:14px}.grid{gap:10px}}

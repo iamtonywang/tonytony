@@ -46,8 +46,16 @@ test("catalog server binds identity and payment status, refuses cross origin and
   }));
   assert.equal((await request("save","https://other.example")).status,403);
   assert.equal((await request("start")).status,409);
+  assert.equal((await request("create")).status,400);
+  const content = new Request("https://shop.example/api/admin/catalog",{
+    method:"POST", headers:{origin:"https://shop.example"},
+    body:JSON.stringify({op:"save",sku:"nigajun-44",arg:{maker:"unverified"}})
+  });
+  assert.equal((await POST(content)).status,400);
   allowed=false;assert.equal((await request("in")).status,403);
   assert.equal(calls.length,0);
   allowed=true;assert.equal((await request("save")).status,200);
   assert.equal(calls[0].actor,"29");assert.equal(calls[0].pg_ready,false);
+  assert.equal(calls[0].arg.package,"50mL");
+  assert.equal(calls[0].arg.maker,undefined);
 });

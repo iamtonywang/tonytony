@@ -13,3 +13,9 @@
 .panel li { display: flex; gap: .25rem 1rem; flex-wrap: wrap; border-bottom: 1px solid #8886; padding: .6rem 0; }
 .panel time { font-size: .875rem; opacity: .85; }
 .panel address { font-style: normal; }
+.panel summary { cursor: pointer; padding-block: .55rem; }
+.policy, .exchange { border-block-start: 1px solid #8888; margin-top: .8rem; }
+.policy div { white-space: pre-line; margin-bottom: .5rem; }
+.tracking { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; width: 100%; }
+.tracking button { padding: .25rem .5rem; font-size: .88rem; }
+.tracking span { user-select: text; }

@@ -9,6 +9,8 @@ export const getMemberSession = cache(async () => {
     const db = await getSupabaseServerReadonlyClient();
     const { data, error } = await db.auth.getUser();
     if (error || !data?.user?.id) return guest;
+    const account = data.user as {banned_until?:string|null; deleted_at?:string|null};
+    if (account.deleted_at || (account.banned_until && !(Date.parse(account.banned_until) <= Date.now()))) return guest;
 
     const { data: user, error: lookupError } = await db.from("users")
       .select("id, login_id, user_status")

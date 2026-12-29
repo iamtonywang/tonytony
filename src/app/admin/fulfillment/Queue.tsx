@@ -6,10 +6,10 @@ import styles from "@/components/Fulfillment.module.css";
 
 type Row = { orderNumber: string; orderStatus: string; refundStatus: string | null; orderedAt: string };
 
-export default function Queue() {
+export default function Queue({initial=""}:{initial?:string}) {
   const [page, setPage] = useState(0);
   const [items, setItems] = useState<Row[]>([]);
-  const [number, setNumber] = useState("");
+  const [number, setNumber] = useState(initial);
   const [message, setMessage] = useState("");
   const busy = useRef(false);
   async function load(next: number) {
@@ -28,7 +28,7 @@ export default function Queue() {
   }
   return <div className={styles.panel}>
     <form onSubmit={e => { e.preventDefault(); setNumber(String(new FormData(e.currentTarget).get("number")).trim()); }}>
-      <label>주문번호<input required name="number" pattern="ORD-[0-9]{13}-[A-Z0-9]{6}" /></label><button>주문 선택</button>
+      <label>주문번호<input required defaultValue={initial} name="number" pattern="ORD-[0-9]{13}-[A-Z0-9]{6}" /></label><button>주문 선택</button>
     </form>
     <button type="button" onClick={() => load(0)}>최근 주문 조회</button>
     <p role="status">{message}</p>

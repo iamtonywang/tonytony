@@ -22,35 +22,12 @@ test("every visible staff capability has explicit SQL support and prerequisites"
     if (required) assert.ok(scopes.labels[required]);
   }
 });
-test("scope assignment binds session identity, enforces origin and distinguishes stale changes", async () => {
-  let role = "operator", state = "saved";
-  const calls = [];
-  const { POST } = load("src/app/api/admin/access/route.ts", {
-    "@/app/admin/access/scopes": scopes,
-    "@/app/admin/_server/getAdminSession": { getAdminSession: () => ({ isAdmin: true, adminRole: role }) },
-    "@/lib/memberSession": { getMemberSession: () => ({ authenticated: true, userId: 17 }) },
-    "@/lib/supabase/admin": { getSupabaseAdminClient: () => ({
-      rpc: (name, args) => { calls.push([name,args]); return { data: { state } }; },
-    }) },
-  });
-  const origin = "https://example.invalid";
-  const send = (patch = {}, source = origin) => POST(new Request(origin + "/api/admin/access", {
-    method: "POST", headers: { origin: source, "content-type": "application/json" },
-    body: JSON.stringify({ actor: "51", target: "12", scope: "price", expected: "a".repeat(64),
-      change: "grant", reason: " test ", ...patch }),
-  }));
-  assert.equal((await send()).status, 403);
-  role = "super_admin";
-  assert.equal((await send({}, "https://other.invalid")).status, 403);
-  for (const patch of [{ expected: "" }, { scope: "super_admin" }, { scope: "constructor" },
-    { change: "list" }, { reason: " " }, { target: 12 }]) assert.equal((await send(patch)).status, 400);
-  assert.equal(calls.length, 0);
-  assert.equal((await send()).status, 200);
-  assert.equal(calls[0][0], "admin_scope_v1");
-  assert.equal(calls[0][1].p_actor, "17");
-  assert.equal(calls[0][1].p_reason, "test");
-  state = "conflict";
-  assert.equal((await send({ change: "revoke" })).status, 409);
-  state = "unknown";
-  assert.equal((await send()).status, 503);
+test("manual assignment endpoint is closed in single operator mode", async () => {
+  const {POST}=load("src/app/api/admin/access/route.ts");
+  assert.equal((await POST()).status,404);
+  const source=readFileSync("docs/stage20/operations.sql","utf8");
+  assert.match(source,/revoke execute on function public.admin_scope_v1/);
+  assert.match(source,/direct_store.operable\(\)/);
+  assert.match(source,/shop_admin_change/);
+  assert.match(source,/shop_user_change/);
 });

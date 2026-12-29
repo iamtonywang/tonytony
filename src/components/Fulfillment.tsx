@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import styles from "./Fulfillment.module.css";
 
 const labels: Record<string, string> = {
@@ -21,9 +22,85 @@ export function statusText(value: string | null) {
 type Snapshot = {
   version: number; orderStatus: string; paymentStatus: string; refundStatus: string | null;
   product: string; amount: number; quantity: number; actions: string[];
+  deliveryTerms?: null | { base:number; extra:number; returnFee:number; exchangeFee:number; delivery:string; returns:string; returnAddress:string };
+  exchangeStatus?: string|null; exchangeReference?: string|null;
   destination: null | { name: string; phone: string; zip: string; address: string; detail: string | null };
   events: Array<{ action: string; at: string; carrier: string | null; tracking: string | null; reason: string | null }>;
 };
+
+const guidance: Record<string,string> = {
+  request:"출고 전 취소 요청을 확인하고 있습니다.",
+  return:"반품 신청이 접수됐습니다. 회수 안내를 기다려 주세요.",
+  accept_return:"반품이 승인됐습니다. 회수 접수 전입니다.",
+  collect:"회수가 접수됐습니다. 회수 운송장을 확인하세요.",
+  receive:"반품이 입고됐습니다. 검수 전입니다.",
+  inspect:"검수 내역이 등록됐습니다. 환불 결정을 기다려 주세요.",
+  approve:"전액 환불이 승인됐습니다. 결제사 환불 전입니다.",
+  reject:"요청이 거절됐습니다. 사유가 궁금하시면 통합 게시판에서 비공개 문의를 남겨 주세요.",
+  hold:"출고가 보류됐습니다.",
+};
+
+function Exchange({detail,orderNumber,busy}: {detail:Snapshot; orderNumber:string; busy:boolean}) {
+  const [state,setState] = useState<"ready"|"sending"|"sent">("ready");
+  const [status,setStatus] = useState("");
+  const lock = useRef(false);
+  const pending = state === "sending";
+  const inbox = <Link href="/board?tab=inquiry" style={{textDecoration:"underline"}}>내 문의 · 답변</Link>;
+  if (detail.exchangeStatus || state === "sent") return <p role="status">
+    {detail.exchangeStatus === "answered" ? "교환 문의 답변 완료" :
+      detail.exchangeStatus === "hidden" ? "교환 문의 비공개 처리" : "교환 문의 접수"}
+    {detail.exchangeReference && " #"+detail.exchangeReference} · {inbox}</p>;
+  if (!["shipped","completed"].includes(detail.orderStatus) || detail.paymentStatus !== "success" ||
+      (detail.refundStatus && detail.refundStatus !== "rejected")) return null;
+  async function submit(category: string) {
+    if (lock.current) return;
+    lock.current=true; setState("sending"); setStatus("");
+    try {
+      const response=await fetch("/api/mypage/exchange",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({category,orderNumber}),signal:AbortSignal.timeout(15000)});
+      const result=await response.json();
+      if (response.ok && result.ok) {setState("sent");return;}
+      setStatus(result.message || "주문 상태를 확인해 주세요.");
+    } catch { setStatus("접수 결과를 확인할 수 없습니다. 내 문의를 먼저 확인하세요."); }
+    finally {lock.current=false;}
+    setState("ready");
+  }
+  return <details className={styles.exchange}><summary>교환 문의 접수</summary>
+    <p>주문당 한 번 비공개로 접수됩니다. 교환 가능 여부와 회수 방법은 답변에서 확인하세요. 문의만으로 반품이나 환불이 진행되지는 않습니다.</p>
+    <form onSubmit={e=>{e.preventDefault();void submit(String(new FormData(e.currentTarget).get("category")));}}>
+      <label>교환 사유<select name="category" required disabled={busy||pending}>
+        <option value="">선택하세요</option><option value="damage">파손·불량</option>
+        <option value="wrong">다른 상품 수령</option><option value="other">기타 교환 상담</option>
+      </select></label>
+      <button type="submit" disabled={busy||pending}>{pending?"접수 중…":"비공개 문의 보내기"}</button>
+      {status && <p role="status">{status} {inbox}</p>}
+    </form></details>;
+}
+
+function Tracking({tracking,carrier,collection}:{tracking:string;carrier:string|null;collection:boolean}) {
+  const [notice,notify]=useState("");
+  return <div className={styles.tracking}>
+    <span>{collection?"회수":"배송"} 운송장 · {carrier || "택배사 미등록"} · {tracking}</span>
+    <button type="button" onClick={async()=>{
+      try {await navigator.clipboard.writeText(tracking);notify("복사했습니다.");}
+      catch {notify("번호를 길게 누르거나 선택해서 복사해 주세요.");}
+    }}>번호 복사</button>
+    <small role="status">{notice}</small>
+  </div>;
+}
+
+const won=(amount:number)=>amount.toLocaleString("ko-KR")+"원";
+export function ReceiptTerms({terms}:{terms:Snapshot["deliveryTerms"]}) {
+  if (!terms) return null;
+  return <details className={styles.policy}>
+    <summary>주문 당시 배송·교환·반품 조건</summary>
+    <div>배송비 {won(terms.base+terms.extra)} (기본 {won(terms.base)} · 지역 추가 {won(terms.extra)})</div>
+    <div>{terms.delivery}</div>
+    <div>교환비 {won(terms.exchangeFee)} · 반품비 {won(terms.returnFee)}</div>
+    <div>{terms.returns}</div>
+    <div>회수지 · {terms.returnAddress}</div>
+  </details>;
+}
 
 export async function operation(body: object) {
   const response = await fetch("/api/fulfillment", {
@@ -44,6 +121,7 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
   const submission = useRef({ input: "", key: "" });
   const pickup = choice === "ship" || choice === "collect";
   const pending = detail?.events.at(-1)?.action === "refund";
+  const help = guidance[detail?.events.at(-1)?.action ?? ""];
   const title = (name: string) => name === "refund" && pending ? "결제사 결과 재조회" : labels[name] ?? name;
   async function refresh(form?: FormData) {
     if (lock.current) return;
@@ -79,10 +157,13 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
         {detail.refundStatus && " · 환불 " + statusText(detail.refundStatus)}</p>
       {detail.destination && <address>{detail.destination.name} · {detail.destination.phone}<br />
         ({detail.destination.zip}) {detail.destination.address} {detail.destination.detail}</address>}
+      {!admin && help && <p>{help}</p>}
+      <ReceiptTerms terms={detail.deliveryTerms} />
+      {admin && detail.exchangeReference && <p>교환 문의 #{detail.exchangeReference} · {detail.exchangeStatus==="answered"?"답변 완료":detail.exchangeStatus==="hidden"?"숨김":"답변 대기"}</p>}
       {detail.events.length > 0 && <ol>{detail.events.map((event, i) => <li key={i}>
         <time dateTime={event.at}>{new Date(event.at).toLocaleString("ko-KR")}</time>
         <strong>{event.action === "refund" ? "환불 결과 확인 중" : labels[event.action]}</strong>
-        {event.tracking && <span>{event.carrier} · {event.tracking}</span>}
+        {event.tracking && <Tracking carrier={event.carrier} tracking={event.tracking} collection={event.action==="collect"} />}
         {event.reason && <span>{event.reason}</span>}
       </li>)}</ol>}
       {pending && <p>전액 환불 결과를 확인하고 있습니다. 중복 요청하지 마세요.</p>}
@@ -99,6 +180,7 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
           <button disabled={busy} type="submit">{title(choice)}</button>
         </>}
       </form> : <p>현재 가능한 추가 처리가 없습니다.</p>}
+      {!admin && <Exchange orderNumber={orderNumber} detail={detail} busy={busy}/>}
     </>}
   </section>;
 }

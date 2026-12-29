@@ -38,6 +38,8 @@ function Fields({ area, d }: { area: Area; d: Detail }) {
       <p>가입 {date(d.joined)} · 최근 로그인 {date(d.lastLogin)}</p>
     </> : <>
       <p>주문번호 {d.number}</p>
+      {d.number && d.shipping!==null && /^ORD-[0-9]{13}-[A-Z0-9]{6}$/.test(d.number) &&
+        <Link href={"/admin/fulfillment?order="+encodeURIComponent(d.number)}>배송·취소·반품 처리 →</Link>}
       {area === "orders" ? <>
         {d.shipping === null && <p>이전 주문 · 조회 전용입니다. 기존 결제 및 환불 내역을 대조해 문의를 처리하세요.</p>}
         <p>주문 {date(d.ordered)} · 결제 상태 {d.payment && label(d.payment)}</p>
@@ -88,6 +90,7 @@ export default function Records({ area }: { area: Area }) {
       <h1>{titles[area]} 조회</h1>
       <button disabled={busy} onClick={() => load(page)}>새로고침</button>
     </div>
+    {area!=="users" && <Link href="/admin/fulfillment">배송·취소·반품 처리 목록 →</Link>}
     <p role="status">{notice || (busy || !list ? "조회 중입니다." : !list.items.length ? "표시할 내역이 없습니다." :
       "한 페이지에 최대 20건 · 한국 시간 기준")}</p>
     {list?.items.map(row => <article key={row.id}>
