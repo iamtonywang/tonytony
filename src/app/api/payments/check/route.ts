@@ -1,3 +1,4 @@
+import { cronOrigin } from "@/lib/cronOrigin";
 import { timingSafeEqual } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -25,7 +26,7 @@ async function observe(job:Job, secret:string, merchant:string) {
 export async function GET(req:Request) {
   const {CRON_SECRET:token,TOSS_MID:merchant,TOSS_SECRET_KEY:secret} = process.env;
   if (process.env.VERCEL_ENV!=="production" || process.env.TOSS_LIVE_ENABLED!=="true" ||
-      new URL(req.url).origin!=="https://www.iamtonywang.com" ||
+      !cronOrigin(req) ||
       !token || token.trim().length<32 || !merchant?.trim() || !secret?.startsWith("live_sk_")) return reply(503);
   const actual=Buffer.from(req.headers.get("authorization")??""), expected=Buffer.from("Bearer "+token);
   if (actual.length!==expected.length || !timingSafeEqual(actual,expected)) return reply(401);

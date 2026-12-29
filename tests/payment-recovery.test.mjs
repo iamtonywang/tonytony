@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 
-const source = Object.fromEntries(["tossPayment", "fulfillment", "withdrawCleanup", "paymentRecovery"].map(name => [name,
+const source = Object.fromEntries(["cronOrigin", "tossPayment", "fulfillment", "withdrawCleanup", "paymentRecovery"].map(name => [name,
   ts.transpileModule(readFileSync("src/lib/" + name + ".ts", "utf8"), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText]));
@@ -49,11 +49,11 @@ function fixture() {
     mocks["@/lib/"+name] = exports;
   }
   const handle = mocks["@/lib/paymentRecovery"].handleRecovery;
-  state.send = ({at=Date.now(), data=paid, alter=false, key=security}={}) => {
+  state.send = ({at=Date.now(), data=paid, alter=false, key=security, origin=host}={}) => {
     const time=new Date(at).toISOString();
     const raw=JSON.stringify({eventType:"PAYMENT_STATUS_CHANGED",data},null,2);
     const signature=crypto.createHmac("sha256",key).update(raw+":"+time).digest("base64");
-    return handle(new Request(host+"/api/payments/webhook",{method:"POST",body:alter?raw+" ":raw,
+    return handle(new Request(origin+"/api/payments/webhook",{method:"POST",body:alter?raw+" ":raw,
       headers:{"tosspayments-webhook-transmission-time":time,
         "tosspayments-webhook-signature":"v1:"+Buffer.alloc(32).toString("base64")+", v1:"+signature}}),"webhook");
   };
@@ -169,4 +169,20 @@ test("withdrawal scan drains several leases and logs only aggregate progress",as
   assert.equal((await f.scan()).status,503);
   assert.equal(f.alert[1].unconfirmed,1);
   assert.ok(!JSON.stringify(f.alert).includes(ids[0]));
+});
+
+test("scan accepts only authenticated production cron on the current deployment", async()=>{
+  const f=fixture(), origin="https://fixture-abc.vercel.app";
+  assert.equal((await f.scan(token,origin)).status,503);
+  f.env.VERCEL_URL="fixture-abc.vercel.app";
+  for(const bad of ["https://fixture-abcd.vercel.app",origin+".invalid","http://fixture-abc.vercel.app"])
+    assert.equal((await f.scan(token,bad)).status,503);
+  assert.equal((await f.scan("",origin)).status,401);
+  f.env.VERCEL_ENV="preview";
+  assert.equal((await f.scan(token,origin)).status,503);
+  f.env.VERCEL_ENV="production";
+  assert.equal((await f.send({origin})).status,503);
+  assert.deepEqual(f.cleanup,[]);
+  assert.deepEqual(f.calls,[]);
+  assert.equal((await f.scan(token,origin)).status,200);
 });

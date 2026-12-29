@@ -1,3 +1,4 @@
+import { cronOrigin } from "@/lib/cronOrigin";
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -67,7 +68,7 @@ export async function handleRecovery(req: Request, mode: "webhook" | "scan") {
   const env = process.env;
   const secret = env.TOSS_SECRET_KEY, merchant = env.TOSS_MID;
   if (env.VERCEL_ENV !== "production" ||
-      new URL(req.url).origin !== "https://www.iamtonywang.com") return reply(503);
+      (mode === "scan" ? !cronOrigin(req) : new URL(req.url).origin !== "https://www.iamtonywang.com")) return reply(503);
   const deadline = Date.now() + 42000;
   let cleaned = true;
   if (mode === "scan") {
