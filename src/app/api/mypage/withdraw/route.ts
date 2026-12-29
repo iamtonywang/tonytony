@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     const signedOut = await db.auth.signOut({ scope: "global" }).then(r => !r.error).catch(() => false);
     const rotated = await finishWithdrawal(admin, user.id);
     if (!signedOut || !rotated) {
-      console.error("[withdraw] auth cleanup incomplete", { member: member.userId, signedOut, rotated });
+      console.error("[withdraw] auth cleanup incomplete", { signedOut, rotated });
       return Response.json({ ok: true, message: "회원 탈퇴는 처리됐습니다. 인증 정보 정리 또는 로그아웃 확인이 필요합니다. 고객센터에 문의해 주세요." });
     }
     return Response.json({ ok: true });

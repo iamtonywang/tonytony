@@ -87,3 +87,12 @@ test("English notices preserve every legal link, deadline and contact",async()=>
   const privacy=await render("app/privacy/page.tsx","en");
   for(const term of ["400 days","5 years","3 years","6 months","store_language"]) assert.ok(privacy.includes(term));
 });
+
+test("both storefront languages disclose exchange and closure limits",async()=>{
+  for (const lang of ["ko","en"]) {
+    const terms=await render("app/terms/page.tsx",lang);
+    const privacy=await render("app/privacy/page.tsx",lang);
+    for (const term of lang==="en" ? ["private exchange inquiry","Regional surcharges","does not automatically request a refund"] : ["비공개 교환 문의","지역 추가비","비용이 자동 청구되지는"]) assert.ok(terms.includes(term));
+    for (const term of lang==="en" ? ["internal account reference","does not automatically delete","retry"] : ["내부 계정 식별값","자동 삭제되지는","재처리"]) assert.ok(privacy.includes(term));
+  }
+});

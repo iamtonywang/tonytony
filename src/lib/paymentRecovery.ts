@@ -68,6 +68,7 @@ export async function handleRecovery(req: Request, mode: "webhook" | "scan") {
   const secret = env.TOSS_SECRET_KEY, merchant = env.TOSS_MID;
   if (env.VERCEL_ENV !== "production" ||
       new URL(req.url).origin !== "https://www.iamtonywang.com") return reply(503);
+  const deadline = Date.now() + 42000;
   let cleaned = true;
   if (mode === "scan") {
     if (!env.CRON_SECRET || env.CRON_SECRET.trim().length < 32) return reply(503);
@@ -75,7 +76,6 @@ export async function handleRecovery(req: Request, mode: "webhook" | "scan") {
     const expected = Buffer.from("Bearer " + env.CRON_SECRET);
     if (token.length !== expected.length || !timingSafeEqual(token, expected)) return reply(401);
     cleaned = await retryWithdrawals();
-    if (!cleaned) console.error("[withdraw] scheduled cleanup incomplete");
     if (env.TOSS_LIVE_ENABLED !== "true") return reply(cleaned ? 200 : 503, { cleaned });
   }
   if (env.TOSS_LIVE_ENABLED !== "true" || !secret?.startsWith("live_sk_") || !merchant?.trim()) return reply(503);
@@ -103,7 +103,6 @@ export async function handleRecovery(req: Request, mode: "webhook" | "scan") {
       });
       if (flag.error) throw Error("check queue");
     }
-    const deadline = Date.now() + 42000;
     const rpc: Rpc = async (name, params) => {
       const result = await db.rpc(name, params);
       return result.error ? null : result.data?.state;

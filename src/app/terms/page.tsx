@@ -34,6 +34,7 @@ export default async function TermsPage() {
       </section>
       <section>
         <h2>3. Delivery and order changes</h2>
+        <p>Before ordering, check the product page for dispatch timing, standard shipping, the free shipping threshold and return and exchange fees. Check your postcode surcharge and total at checkout. Regional surcharges may apply even when standard shipping is free.</p>
         <p>We ship to the recipient and address you enter at checkout. Updating your profile does not change the address on an existing order. Include your order number when asking about an address change or delivery delay.</p>
       </section>
       <section id="returns">
@@ -47,6 +48,7 @@ export default async function TermsPage() {
       </section>
       <section>
         <h2>5. Return costs and refunds</h2>
+        <p>For an exchange, open the order on My Page and send a private exchange inquiry. Check the reply for eligibility, collection instructions and any costs before sending the goods. You can follow collection and replacement or return delivery in the order history. An exchange inquiry does not automatically request a refund or charge a fee. To withdraw from the purchase, tell us directly or use the cancellation or return option.</p>
         <p>You generally pay return costs if you change your mind. The seller pays if the goods differ from the description, advertising or contract. Confirm the collection procedure and return address with customer support before shipping anything. Do not send returns directly to our business address or laboratories.</p>
         <p>Refunds following withdrawal are due within 3 business days of our receiving the returned goods. If the goods have not been supplied, the deadline is 3 business days from withdrawal. The date a refund appears on your statement depends on your card issuer.</p>
         <p>Your <a href="https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1031805835">right of withdrawal under Korean e-commerce law</a> and other statutory rights apply regardless of which actions the site can process automatically.</p>
@@ -88,6 +90,7 @@ export default async function TermsPage() {
       </section>
       <section>
         <h2>3. 배송과 주문 변경</h2>
+        <p>주문 전에 상품 상세에서 출고 일정, 기본 배송비, 무료배송 기준과 반품비·교환비를 확인하세요. 우편번호에 따른 추가 배송비와 최종 금액은 주문서에서 확인하세요. 기본 배송비가 무료여도 지역 추가비가 적용될 수 있습니다.</p>
         <p>배송은 주문 시 입력한 수령인과 배송지 정보를 기준으로 합니다. 회원정보를 바꿔도 이미 접수된 주문의 배송지는 바뀌지 않습니다. 배송지 수정이나 배송 지연에 관한 문의는 주문번호와 함께 접수해 주세요.</p>
       </section>
       <section id="returns">
@@ -101,6 +104,7 @@ export default async function TermsPage() {
       </section>
       <section>
         <h2>5. 반환 비용과 환급</h2>
+        <p>교환은 마이페이지 주문 내역에서 해당 주문을 열어 비공개 교환 문의로 접수하세요. 상품을 보내기 전에 답변에서 교환 가능 여부와 회수 절차, 비용 부담을 확인하세요. 회수와 교환품 발송 또는 원상품 반송 진행 상황은 주문 내역에서 확인할 수 있습니다. 교환 문의만으로 환불이 신청되거나 비용이 자동 청구되지는 않습니다. 청약철회를 원하시면 고객센터에 직접 알리거나 취소·반품 기능을 이용하세요.</p>
         <p>단순 변심에 따른 반환 비용은 원칙적으로 소비자가 부담합니다. 상품이 표시·광고 또는 계약 내용과 다르면 판매자가 부담합니다. 사업장 주소나 연구소로 임의 발송하지 마시고 고객센터에서 회수 방법과 반품지를 확인해 주세요.</p>
         <p>청약철회에 따른 환급 기한은 상품을 돌려받은 날부터 3영업일 이내입니다. 상품을 공급하지 않은 경우에는 청약철회일부터 3영업일 이내입니다. 실제 카드 명세 반영 시점은 카드사에 따라 다를 수 있습니다.</p>
         <p>사이트의 자동 처리 범위와 관계없이 <a href="https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1031805835">전자상거래법상 청약철회 권리</a>와 그 밖의 법정 권리는 보장됩니다.</p>

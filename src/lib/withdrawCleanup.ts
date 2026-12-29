@@ -19,15 +19,34 @@ export async function finishWithdrawal(admin: Admin, id: string) {
   }
 }
 
+// Each RPC leases at most four eligible closures for two minutes. Never claim
+// an extra batch just to count it. A full final batch means more work is possible.
 export async function retryWithdrawals() {
+  const seen = new Set<string>();
+  const deadline = Date.now() + 8000;
+  let completed = 0;
+  const result = (state: "drained" | "limit" | "unavailable") => {
+    const summary = { state, claimed: seen.size, completed, unconfirmed: seen.size - completed };
+    const ok = state === "drained" && !summary.unconfirmed;
+    if (ok) console.info("[withdraw] scheduled scan", summary);
+    else console.error("[withdraw] scheduled scan needs attention", summary);
+    return ok;
+  };
   try {
     const admin = getSupabaseAdminClient();
-    const { data, error } = await admin.rpc("cleanup_withdrawn_v1", { p_auth: null, p_email: null });
-    if (error || !Array.isArray(data) || data.length > 4 ||
-        data.some(id => typeof id !== "string" ||
-          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id))) return false;
-    return (await Promise.all(data.map(id => finishWithdrawal(admin, id)))).every(Boolean);
+    for (let batch = 0; batch < 3 && Date.now() < deadline; batch++) {
+      const { data, error } = await admin.rpc("cleanup_withdrawn_v1", { p_auth: null, p_email: null });
+      if (error || !Array.isArray(data) || data.length > 4 || new Set(data).size !== data.length ||
+          data.some(id => typeof id !== "string" || seen.has(id) ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)))
+        return result("unavailable");
+      data.forEach(id => seen.add(id));
+      const responses = await Promise.all(data.map(id => finishWithdrawal(admin, id)));
+      completed += responses.filter(Boolean).length;
+      if (data.length < 4) return result("drained");
+    }
+    return result("limit");
   } catch {
-    return false;
+    return result("unavailable");
   }
 }

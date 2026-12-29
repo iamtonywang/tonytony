@@ -42,6 +42,8 @@ export default async function PrivacyPage() {
       </section>
       <section id="retention">
         <h2>3. Retention and deletion</h2>
+        <p>When you close your account on My Page, we disable sign-in, remove your profile and contact details from your membership record and replace your login ID. If sign-out or the reset of authentication details does not complete, we check the result and retry outstanding credential cleanup. The internal account reference remains linked to existing records.</p>
+        <p>Closing an account does not automatically delete orders, payment and delivery records, reviews, inquiries or audit logs. If a post contains personal information, you can ask customer support for help with deletion before closing your account.</p>
         <p>Under <a href="https://www.law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1020398651">Article 21 of the Personal Information Protection Act</a>, information no longer needed for its intended purpose must be destroyed without delay. After account closure, transaction records required by law and information needed to identify the parties must be stored separately from other information. Retention periods for other account and support records and the actual destruction procedures are still being confirmed.</p>
         <p><a href="https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1018638379">Record retention periods under the Enforcement Decree of Korea’s e-commerce law</a></p>
         <ul>
@@ -109,6 +111,8 @@ export default async function PrivacyPage() {
       </section>
       <section id="retention">
         <h2>3. 보관과 파기</h2>
+        <p>마이페이지에서 탈퇴하면 로그인을 차단하고 회원 프로필과 회원정보에 등록한 연락처를 삭제하며 로그인 아이디를 임의 식별값으로 변경합니다. 로그아웃과 인증 정보 변경 결과를 확인하고 인증 정리가 끝나지 않은 건은 재처리합니다. 기존 기록을 연결하는 내부 계정 식별값은 남습니다.</p>
+        <p>탈퇴만으로 주문·결제·배송 기록, 후기·문의, 감사 기록이 자동 삭제되지는 않습니다. 게시글에 개인정보가 포함된 경우 탈퇴 전 고객센터에 삭제를 요청할 수 있습니다.</p>
         <p>처리 목적을 달성해 불필요해진 정보는 <a href="https://www.law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1020398651">개인정보 보호법 제21조</a>에 따라 지체 없이 파기해야 합니다. 탈퇴하더라도 법령에 따라 보존할 거래기록과 거래 당사자 식별에 필요한 정보는 다른 정보와 분리해 보관해야 합니다. 법정 보존 대상 외의 회원·상담 정보 보관기간과 실제 파기 절차는 확인 중입니다.</p>
         <p><a href="https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1018638379">전자상거래법 시행령에 따른 거래기록 보존기간</a></p>
         <ul>

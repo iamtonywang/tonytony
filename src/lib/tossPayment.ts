@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { getMemberSession } from "@/lib/memberSession";
+import { liveCardsEnabled } from "@/lib/checkoutAccess";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 type Intent = { orderId: string; paymentKey: string; amount: number };
@@ -66,7 +67,12 @@ export async function handlePayment(req: Request, mode: "prepare" | "confirm") {
   });
   const uncertain = () => json({ ok: false, code: "verification_pending", message: "결제 결과를 확인하고 있습니다. 다시 결제하지 마세요." }, 503);
   const config = configuration(req);
-  if (!config) return json({ ok: false, code: "payments_not_ready", message: "결제 서비스 준비 중입니다." }, 503);
+  // Both endpoints can start a new payment. A claim can authorize even without
+  // a prior prepare call. Existing payments are reconciled separately by lookup.
+  if (!config || !liveCardsEnabled(new URL(req.url).host)) {
+    if (config && mode === "confirm") return uncertain();
+    return json({ ok: false, code: "payments_not_ready", message: "결제 서비스 준비 중입니다." }, 503);
+  }
   const actor = await getMemberSession();
   if (!actor.authenticated) return json({ ok: false, message: "로그인이 필요합니다." }, 401);
   const body = await req.json().catch(() => null);

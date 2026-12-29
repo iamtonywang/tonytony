@@ -27,7 +27,7 @@ function fixture() {
   } } }, async rpc(name, params) {
     if (name === "cleanup_withdrawn_v1") {
       state.cleanup.push(params.p_auth ? "ack" : "claim");
-      return { data: params.p_auth ? !state.ackError : state.queue || [] };
+      return { data: params.p_auth ? !state.ackError : state.batches?.shift() ?? state.queue ?? [] };
     }
     state.calls.push({name, ...params});
     if (name==="flag_payment_check_v1") return {data:true};
@@ -45,7 +45,7 @@ function fixture() {
   for (const [name,code] of Object.entries(source)) {
     const exports = {};
     vm.runInNewContext(code,{exports,require:id=>mocks[id]??{},crypto,process:{env},Response,URL,Buffer,AbortSignal,fetch,
-      console:{error:(...args)=>{state.alert=args;}}});
+      console:{info:(...args)=>{state.summary=args;},error:(...args)=>{state.alert=args;}}});
     mocks["@/lib/"+name] = exports;
   }
   const handle = mocks["@/lib/paymentRecovery"].handleRecovery;
@@ -147,4 +147,26 @@ test("multiple recovery pages drain and bounded backlog raises a count-only alar
   assert.equal(res.status,503);
   assert.equal((await res.json()).backlog,true);
   assert.deepEqual({...f.alert[1]},{checked:400,recovered:400,pending:0,backlog:true});
+});
+
+test("withdrawal scan drains several leases and logs only aggregate progress",async()=>{
+  const f=fixture(); f.env.TOSS_LIVE_ENABLED="false";
+  const batch=()=>Array.from({length:4},()=>crypto.randomUUID());
+  const ids=batch();
+  f.batches=[ids,batch(),[crypto.randomUUID()]];
+  assert.equal((await f.scan()).status,200);
+  assert.deepEqual({...f.summary[1]},{state:"drained",claimed:9,completed:9,unconfirmed:0});
+  assert.ok(!JSON.stringify(f.summary).includes(ids[0]));
+  f.batches=[batch(),batch(),batch(),batch()];
+  assert.equal((await f.scan()).status,503);
+  assert.equal(f.batches.length,1);
+  assert.deepEqual({...f.alert[1]},{state:"limit",claimed:12,completed:12,unconfirmed:0});
+  f.batches=[ids,ids];
+  assert.equal((await f.scan()).status,503);
+  assert.equal(f.alert[1].claimed,4);
+  assert.equal(f.alert[1].state,"unavailable");
+  f.ackError=true; f.batches=[ids.slice(0,1)];
+  assert.equal((await f.scan()).status,503);
+  assert.equal(f.alert[1].unconfirmed,1);
+  assert.ok(!JSON.stringify(f.alert).includes(ids[0]));
 });
