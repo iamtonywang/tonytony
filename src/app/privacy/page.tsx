@@ -1,20 +1,72 @@
+import { merchant } from "@/components/sections/Footer/merchant";
+import styles from "../policy.module.css";
+
+export const metadata = { title: "개인정보처리방침" };
+
 export default function PrivacyPage() {
   return (
-    <main
-      style={{
-        width: "100%",
-        maxWidth: "980px",
-        margin: "0 auto",
-        padding: "48px 16px 64px",
-        color: "#ffffff",
-        lineHeight: 1.6,
-      }}
-    >
-      <h1 style={{ margin: "0 0 16px", fontSize: "35px", fontWeight: 300 }}>Privacy</h1>
-      <p style={{ margin: 0, fontSize: "14px", fontWeight: 300 }}>
-        TONYWANG is committed to protecting personal information. We collect only necessary data for service
-        operations, keep it secure, and process it according to applicable privacy regulations and internal safeguards.
-      </p>
-    </main>
+    <article className={styles.article} lang="ko">
+      <h1>개인정보처리방침</h1>
+      <p className={styles.note}>{merchant.name}의 회원 서비스와 판매 준비 중인 주문 기능에 대한 안내입니다. 결제·배송 위탁과 국외 이전에 관한 세부 조건은 확인 중입니다.</p>
+      <nav aria-label="개인정보처리방침 바로가기">
+        <a href="#collection">처리 항목</a>
+        <a href="#storage">쿠키와 방문 기록</a>
+        <a href="#retention">보관과 파기</a>
+        <a href="#providers">외부 서비스</a>
+        <a href="#rights">권리 행사</a>
+      </nav>
+      <section id="collection">
+        <h2>1. 어떤 정보를 왜 사용하나요?</h2>
+        <ul>
+          <li>가입에 필요한 항목은 아이디, 비밀번호, 휴대전화번호입니다. 아이디와 전화번호로 중복 가입을 확인합니다. 아이디를 변환한 내부 인증용 식별자와 비밀번호로 로그인과 본인 확인을 처리합니다.</li>
+          <li>회원이 추가로 입력한 이름, 연락 이메일, 우편번호와 주소는 회원정보 관리 및 주문 정보 입력에 사용합니다. 연락 이메일은 로그인 아이디와 별개입니다.</li>
+          <li>게시판에 입력한 내용, 평점, 작성 일시와 작성자 식별정보를 후기 게시 및 문의 답변에 사용합니다. 공개로 작성한 후기는 다른 방문자도 읽을 수 있습니다. 이전 주문에 대한 문의에는 선택한 주문번호가 연결됩니다.</li>
+        </ul>
+        <h3>상품 주문과 배송에 사용하는 정보</h3>
+        <ul>
+          <li>주문 시 주문자 전화번호, 수령인의 이름·전화번호·이메일과 우편번호·주소가 필요합니다. 주문자 이름과 이메일, 상세주소는 입력한 경우에 사용합니다. 다른 사람의 수령 정보를 입력할 때는 제공 권한을 확인해 주세요.</li>
+          <li>주문번호, 상품, 수량, 결제수단·금액·거래 식별정보, 운송장 정보, 취소·반품·환급 내역은 주문 이행과 거래 확인에 사용합니다. 회원정보를 바꿔도 이전 주문에 기록된 정보는 자동 변경되지 않습니다.</li>
+        </ul>
+        <p>회원 서비스와 구매에 필요한 정보를 제공하지 않으면 해당 기능을 이용하기 어렵습니다. 선택 정보를 입력하지 않아도 상품을 둘러볼 수 있습니다.</p>
+      </section>
+      <section id="storage">
+        <h2>2. 쿠키와 방문 기록</h2>
+        <p>로그인 유지를 위한 인증 쿠키와 방문 통계를 위한 별도의 쿠키를 사용합니다. 방문 기록에는 날짜와 시각, 로그인 여부, 로그인한 경우 회원 식별값, 비로그인 상태에서는 방문 식별값이 사용됩니다.</p>
+        <p>방문 통계 쿠키의 이름은 <code>tonytony_visitor_token</code>이며 유효기간은 발급일부터 최대 400일입니다. 이 기간은 브라우저의 쿠키에만 적용됩니다. 방문 기록의 서버 보관기간은 확인 중입니다.</p>
+        <p>주문 접수의 중복을 방지하기 위해 상품별 요청 식별값을 브라우저 탭의 세션 저장소에 보관합니다. 사이트에서 주문번호를 확인하면 해당 식별값을 삭제합니다.</p>
+        <p>브라우저의 개인정보 설정에서 쿠키와 사이트 데이터를 차단하거나 삭제할 수 있습니다. 인증 쿠키가 차단되면 로그인이 유지되지 않을 수 있습니다. 주문 중에 저장 데이터를 지운 경우에는 마이페이지에서 접수 여부를 확인하세요.</p>
+      </section>
+      <section id="retention">
+        <h2>3. 보관과 파기</h2>
+        <p>처리 목적을 달성해 불필요해진 정보는 <a href="https://www.law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1020398651">개인정보 보호법 제21조</a>에 따라 지체 없이 파기해야 합니다. 탈퇴하더라도 법령에 따라 보존할 거래기록과 거래 당사자 식별에 필요한 정보는 다른 정보와 분리해 보관해야 합니다. 법정 보존 대상 외의 회원·상담 정보 보관기간과 실제 파기 절차는 확인 중입니다.</p>
+        <p><a href="https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1018638379">전자상거래법 시행령에 따른 거래기록 보존기간</a></p>
+        <ul>
+          <li>계약·청약철회, 대금결제·상품 공급 기록은 각각 5년</li>
+          <li>소비자 불만·분쟁 처리 기록은 3년</li>
+          <li>표시·광고 기록은 6개월</li>
+        </ul>
+        <p>전자 자료는 복원할 수 없는 방법으로 삭제하고, 종이 자료가 있으면 파쇄 또는 소각하는 것이 파기 기준입니다.</p>
+      </section>
+      <section id="providers">
+        <h2>4. 외부 서비스와 정보 처리</h2>
+        <ul>
+          <li>Vercel은 사이트 호스팅과 서버 요청 처리에, Supabase는 회원 인증과 데이터 저장에 사용합니다.</li>
+          <li>사이트 글꼴을 불러오는 과정에서 브라우저가 Google Fonts와 jsDelivr에 직접 연결될 수 있습니다.</li>
+          <li>주문서에서 주소 찾기를 선택하면 다음 우편번호 서비스를 불러옵니다.</li>
+          <li>판매 준비 중인 카드 결제 기능은 토스페이먼츠 결제창에 주문번호, 주문명, 금액, 고객 식별값을 전달하도록 구성되어 있습니다.</li>
+        </ul>
+        <p>결제·배송에 필요한 정보의 수신자와 처리 범위, 국외 처리 여부 및 해당 시 이전 국가·시점·방법·보관기간은 계약 및 실제 처리 환경을 기준으로 확인해야 합니다. 개인정보의 제3자 제공에는 동의 등 법령상 근거가 필요합니다.</p>
+      </section>
+      <section>
+        <h2>5. 보호 조치</h2>
+        <p>회원정보를 수정할 때 현재 비밀번호로 본인을 다시 확인합니다. 주문과 개인 문의는 본인과 권한이 있는 담당자가 조회할 수 있도록 접근을 제한합니다. 공용 기기에서는 사용 후 로그아웃해 주세요.</p>
+      </section>
+      <section id="rights">
+        <h2>6. 권리 행사와 고충 접수</h2>
+        <p>마이페이지에서 회원정보를 확인하고 수정할 수 있습니다. 본인, 법정대리인 또는 정당한 대리인은 개인정보 열람·정정·삭제, 처리정지, 동의 철회 및 회원 탈퇴를 요청할 수 있습니다. 본인이나 대리 권한 확인이 필요하며 법정 보관 대상 정보의 삭제는 제한될 수 있습니다.</p>
+        <p>개인정보 보호책임자 {merchant.privacyOfficer} · <a href={"mailto:" + merchant.privacyEmail}>{merchant.privacyEmail}</a></p>
+        <p>고객센터 <a href={"tel:" + merchant.phone}>{merchant.phone}</a> · <a href={"mailto:" + merchant.support}>{merchant.support}</a></p>
+      </section>
+    </article>
   );
 }

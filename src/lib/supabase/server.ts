@@ -1,3 +1,4 @@
+import { requireDatabaseTarget } from "./target";
 import 'server-only';
 
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
@@ -8,8 +9,7 @@ import { cookies } from 'next/headers';
  * Throws a descriptive error when required environment variables are missing.
  */
 export async function getSupabaseServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { url, anonKey } = requireDatabaseTarget();
 
   if (!url || url.trim().length === 0) {
     throw new Error('Missing required environment variable: NEXT_PUBLIC_SUPABASE_URL');

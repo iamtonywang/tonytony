@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { NextResponse } from "next/server";
 
 import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly";
-import { getHeaderSession } from "@/components/sections/Header/_server/getHeaderSession";
+import { getMemberSession } from "@/lib/memberSession";
 
 type RefundItem = {
   orderNumber: string | null;
@@ -16,32 +17,23 @@ type RefundItem = {
   orderStatus: string | null;
 };
 
-export async function GET(_req: NextRequest) {
-  const headerSession = await getHeaderSession();
-  if (!headerSession.authenticated || !headerSession.loginId) {
+export async function GET() {
+  const member = await getMemberSession();
+  if (!member.authenticated || !member.loginId) {
     return NextResponse.json({ ok: false, items: [], message: "Unauthorized" }, { status: 401 });
   }
 
   const supabase = await getSupabaseServerReadonlyClient();
 
-  // users.id 내부 조회 (응답 노출 금지)
-  const { data: usersRows } = await supabase
-    .from("users")
-    .select("id")
-    .eq("login_id", headerSession.loginId)
-    .limit(1);
-  const userRow = Array.isArray(usersRows) && usersRows.length === 1 ? (usersRows[0] as { id: number }) : null;
-  if (!userRow || typeof userRow.id !== "number") {
-    return NextResponse.json({ ok: false, items: [], message: "user_not_found" }, { status: 404 });
-  }
+  const userId = member.userId;
 
   // 본인 환불 목록 (최신순)
   const { data: refundRows, error: refundErr } = await supabase
     .from("refunds")
     .select(
-      "order_id, payment_id, refund_status, refund_amount, refund_reason, requested_at, approved_at, rejected_at, completed_at",
+      "order_id::text, payment_id::text, refund_status, refund_amount, refund_reason, requested_at, approved_at, rejected_at, completed_at",
     )
-    .eq("requested_by_user_id", userRow.id)
+    .eq("requested_by_user_id", userId)
     .order("requested_at", { ascending: false });
 
   if (refundErr) {
@@ -49,8 +41,8 @@ export async function GET(_req: NextRequest) {
   }
 
   const refunds = Array.isArray(refundRows) ? (refundRows as Array<{
-    order_id: number | null;
-    payment_id: number | null;
+    order_id: string | null;
+    payment_id: string | null;
     refund_status: string;
     refund_amount: number | string;
     refund_reason: string;
@@ -64,36 +56,40 @@ export async function GET(_req: NextRequest) {
     return NextResponse.json({ ok: true, items: [], message: null }, { status: 200 });
   }
 
-  const orderIds = Array.from(new Set(refunds.map((r) => r.order_id).filter((v): v is number => typeof v === "number")));
-  const paymentIds = Array.from(new Set(refunds.map((r) => r.payment_id).filter((v): v is number => typeof v === "number")));
+  const orderIds = Array.from(new Set(refunds.map((r) => r.order_id).filter((v): v is string => typeof v === "string")));
+  const paymentIds = Array.from(new Set(refunds.map((r) => r.payment_id).filter((v): v is string => typeof v === "string")));
 
   // 주문 최소 정보 연결: order_number, order_status
-  const { data: orderRows } = await supabase
+  const { data: orderRows, error: orderError } = await supabase
     .from("orders")
-    .select("id, order_number, order_status")
+    .select("id::text, order_number, order_status")
+    .eq("user_id", userId)
     .in("id", orderIds);
-  const orderMap = new Map<number, { order_number: string | null; order_status: string | null }>();
+  const orderMap = new Map<string, { order_number: string | null; order_status: string | null }>();
+  if (orderError || !orderRows) return NextResponse.json({ ok: false, items: [] }, { status: 503 });
   if (Array.isArray(orderRows)) {
-    for (const row of orderRows as Array<{ id: number; order_number: string | null; order_status: string | null }>) {
+    for (const row of orderRows as Array<{ id: string; order_number: string | null; order_status: string | null }>) {
       orderMap.set(row.id, { order_number: row.order_number ?? null, order_status: row.order_status ?? null });
     }
   }
 
   // 결제 최소 정보 연결: payment_status
-  const { data: paymentRows } = await supabase
+  const { data: paymentRows, error: paymentError } = !paymentIds.length ? { data: [], error: null } : await getSupabaseAdminClient()
     .from("payments")
-    .select("id, payment_status")
+    .select("id::text, payment_status, orders!inner(user_id)")
+    .eq("orders.user_id", userId)
     .in("id", paymentIds);
-  const paymentMap = new Map<number, string | null>();
+  const paymentMap = new Map<string, string | null>();
+  if (paymentError || !paymentRows) return NextResponse.json({ ok: false, items: [] }, { status: 503 });
   if (Array.isArray(paymentRows)) {
-    for (const row of paymentRows as Array<{ id: number; payment_status: string | null }>) {
+    for (const row of paymentRows as Array<{ id: string; payment_status: string | null }>) {
       paymentMap.set(row.id, row.payment_status ?? null);
     }
   }
 
   const items: RefundItem[] = refunds.map((r) => {
-    const orderInfo = typeof r.order_id === "number" ? orderMap.get(r.order_id) : undefined;
-    const paymentStatus = typeof r.payment_id === "number" ? (paymentMap.get(r.payment_id) ?? null) : null;
+    const orderInfo = typeof r.order_id === "string" ? orderMap.get(r.order_id) : undefined;
+    const paymentStatus = typeof r.payment_id === "string" ? (paymentMap.get(r.payment_id) ?? null) : null;
 
     return {
       orderNumber: orderInfo?.order_number ?? null,

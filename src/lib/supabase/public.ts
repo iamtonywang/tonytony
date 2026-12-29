@@ -1,3 +1,4 @@
+import { requireDatabaseTarget } from "./target";
 import 'server-only';
 
 import { createClient } from '@supabase/supabase-js';
@@ -9,8 +10,7 @@ import { createClient } from '@supabase/supabase-js';
  * - Use ONLY for public read endpoints (e.g., products catalog)
  */
 export function getSupabasePublicClient() {
-	const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-	const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+	const { url, anonKey } = requireDatabaseTarget();
 
 	if (!url || url.trim().length === 0) {
 		throw new Error('Missing required environment variable: NEXT_PUBLIC_SUPABASE_URL');

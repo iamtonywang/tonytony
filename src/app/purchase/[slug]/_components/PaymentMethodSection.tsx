@@ -21,13 +21,6 @@ export default function PaymentMethodSection({ paymentMethod, onChange }: Props)
             Card
           </button>
 
-          <button
-            type="button"
-            className={`${styles.paymentItem} ${paymentMethod === "cash" ? styles.active : ""}`}
-            onClick={() => onChange("paymentMethod", "cash")}
-          >
-            Cash
-          </button>
         </div>
       </div>
     </section>

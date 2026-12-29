@@ -1,3 +1,4 @@
+import { requireDatabaseTarget } from "./target";
 import 'server-only';
 
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
@@ -8,8 +9,7 @@ import { cookies } from 'next/headers';
  * This client will NEVER write or remove cookies during Server Component render paths.
  */
 export async function getSupabaseServerReadonlyClient() {
-	const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-	const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+	const { url, anonKey } = requireDatabaseTarget();
 
 	if (!url || url.trim().length === 0) {
 		throw new Error('Missing required environment variable: NEXT_PUBLIC_SUPABASE_URL');

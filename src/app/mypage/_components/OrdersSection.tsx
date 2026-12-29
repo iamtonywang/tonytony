@@ -1,9 +1,15 @@
 "use client";
+import { statusText } from "@/components/Fulfillment";
+
+import Fulfillment from "@/components/Fulfillment";
+import CardPayment from "@/app/purchase/[slug]/_components/CardPayment";
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./MyPage.module.css";
 
 type OrderItem = {
+	direct: boolean;
+	products: string[];
 	orderNumber: string | null;
 	orderStatus: string | null;
 	paymentStatus: string | null;
@@ -14,7 +20,7 @@ type OrderItem = {
 	paymentMethod: string | null;
 };
 
-export default function OrdersSection() {
+export default function OrdersSection({ canPay }: { canPay: boolean }) {
 	const [loading, setLoading] = useState(true);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 	const [items, setItems] = useState<OrderItem[]>([]);
@@ -46,7 +52,7 @@ export default function OrdersSection() {
 				}
 
 				setItems([]);
-				setErrorMessage(payload?.message ?? "주문 목록을 불러오지 못했습니다.");
+				setErrorMessage(response.status === 401 ? "다시 로그인해 주세요." : "주문 목록을 불러오지 못했습니다.");
 			} catch {
 				setItems([]);
 				setErrorMessage("주문 목록 요청 중 오류가 발생했습니다.");
@@ -91,14 +97,24 @@ export default function OrdersSection() {
 			<div style={{ display: "grid", gap: 8 }}>
 				{items.map((item, index) => (
 					<article key={`${item.orderNumber ?? "order"}-${index}`} style={{ border: "1px solid #ddd", padding: 8 }}>
-						<p style={{ margin: "0 0 4px 0" }}>주문번호: {item.orderNumber ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>주문상태: {item.orderStatus ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>결제상태: {item.paymentStatus ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>최종금액: {item.finalAmount ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>주문시각: {item.orderedAt ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>환불여부: {item.refundExists ? "환불 있음" : "환불 없음"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>환불상태: {item.refundStatus ?? "-"}</p>
-						<p style={{ margin: 0 }}>결제수단: {item.paymentMethod ?? "-"}</p>
+						<p style={{ margin: "0 0 4px 0" }}>상품: {item.products.join(", ") || "정보 확인 필요"}</p>
+            <p>주문번호: {item.orderNumber ?? "-"}</p>
+						<p style={{ margin: "0 0 4px 0" }}>주문상태: {statusText(item.orderStatus)}</p>
+						<p style={{ margin: "0 0 4px 0" }}>결제상태: {statusText(item.paymentStatus)}</p>
+						<p style={{ margin: "0 0 4px 0" }}>최종금액: {item.finalAmount == null ? "-" : Number(item.finalAmount).toLocaleString("ko-KR") + "원"}</p>
+						<p style={{ margin: "0 0 4px 0" }}>주문시각: {item.orderedAt ? new Date(item.orderedAt).toLocaleString("ko-KR") : "-"}</p>
+						<p style={{ margin: "0 0 4px 0" }}>환불 이력: {item.refundExists ? "있음" : "없음"}</p>
+						<p style={{ margin: "0 0 4px 0" }}>환불상태: {item.refundStatus ? statusText(item.refundStatus) : "해당 없음"}</p>
+						<p style={{ margin: 0 }}>결제수단: {statusText(item.paymentMethod)}</p>
+						{canPay && item.direct && item.orderNumber && item.paymentMethod === "card" &&
+							item.orderStatus === "pending" && item.paymentStatus === "pending" &&
+							<CardPayment key={item.orderNumber} orderId={item.orderNumber} resume />}
+						{!item.direct && <p>이전 주문은 조회만 가능합니다. 변경·환불은 <a href="/board?tab=inquiry">내 문의</a>에서 해당 주문번호를 선택해 비공개로 문의해 주세요.</p>}
+						{item.direct && item.orderNumber && <Fulfillment key={item.orderNumber} orderNumber={item.orderNumber}
+              onUpdate={detail => setItems(current => current.map(row => row.orderNumber !== item.orderNumber ? row : {
+                ...row, orderStatus: detail.orderStatus, paymentStatus: detail.paymentStatus,
+                refundExists: Boolean(detail.refundStatus), refundStatus: detail.refundStatus,
+              }))} />}
 					</article>
 				))}
 			</div>

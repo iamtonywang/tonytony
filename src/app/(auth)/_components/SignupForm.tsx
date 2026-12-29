@@ -2,16 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { accountLink } from "@/lib/productReturn";
 import styles from "./SignupForm.module.css";
 
 const SUCCESS_NAV_DELAY_MS = 1000;
 
 function validateBasicPhone(phone: string): boolean {
-  const normalized = phone.replace(/\s+/g, "");
-  return /^\+?\d[\d-]{6,14}$/.test(normalized);
+  return /^010\d{8}$/.test(phone);
 }
 
-export default function SignupForm() {
+export default function SignupForm({destination}: {destination: string}) {
   const router = useRouter();
   const navigateTimerRef = useRef<number | null>(null);
 
@@ -41,7 +41,7 @@ export default function SignupForm() {
     setSuccess(null);
 
     const loginIdTrimmed = loginId.trim();
-    const phoneTrimmed = phone.trim().replace(/\D/g, "");
+    const phoneTrimmed = phone.trim().replace(/[\s-]/g, "");
 
     // Client-side format validation only.
     if (!loginIdTrimmed) {
@@ -53,7 +53,7 @@ export default function SignupForm() {
       return;
     }
     if (!phoneTrimmed || !validateBasicPhone(phoneTrimmed)) {
-      setError("전화번호를 올바르게 입력해 주세요.");
+      setError("010으로 시작하는 휴대전화 번호 11자리를 입력해 주세요.");
       return;
     }
 
@@ -85,7 +85,7 @@ export default function SignupForm() {
         }
         navigateTimerRef.current = window.setTimeout(() => {
           navigateTimerRef.current = null;
-          router.replace("/login");
+          router.replace(accountLink("/login", destination));
         }, SUCCESS_NAV_DELAY_MS);
         return;
       }
@@ -161,6 +161,10 @@ export default function SignupForm() {
             ) : null}
             {success ? <p style={{ color: "green" }}>{success}</p> : null}
 
+            <p style={{fontSize:14,lineHeight:1.6,textAlign:"center"}}>
+              가입 전 <a href="/terms" target="_blank" rel="noopener noreferrer"><u>이용약관</u></a>과{" "}
+              <a href="/privacy" target="_blank" rel="noopener noreferrer"><u>개인정보처리방침</u></a>을 확인해 주세요.
+            </p>
             <button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Submitting..." : "Sign Up"}
             </button>

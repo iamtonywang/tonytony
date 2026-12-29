@@ -1,0 +1,27 @@
+.article {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(32px, 6vw, 68px) clamp(16px, 4vw, 36px) 72px;
+  color: #fff;
+  font-family: "NanumSquare", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  line-height: 1.8;
+  font-size: 1rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.article h1 { font-size: clamp(1.65rem, 5vw, 2.15rem); line-height: 1.35; }
+.article h2 { font-size: 1.18rem; margin-bottom: 10px; line-height: 1.55; }
+.article section {
+  margin-top: 26px;
+  border-top: 1px solid #ffffff47;
+  padding-top: 26px;
+  scroll-margin-top: 110px;
+}
+.article p + p, .article ul { margin-top: 10px; }
+.article ul { padding-left: 1.35em; }
+.article li + li { margin-top: 8px; }
+.article a { text-decoration: underline; text-underline-offset: 4px; }
+.article a:hover, .article a:focus-visible { color: #ffe0b4; }
+.article nav { display: flex; gap: 4px 22px; flex-wrap: wrap; margin-top: 20px; }
+.article nav a { padding-block: 8px; }
+.note { margin-top: 18px; background: #0002; padding: 16px 18px; border-left: 3px solid #ffe0b4; }

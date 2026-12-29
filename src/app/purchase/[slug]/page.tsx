@@ -1,4 +1,8 @@
-import type { PurchasePageAggregateData } from "./types";
+import { saleAvailability, matchesSale } from "@/lib/saleAvailability";
+import { redirect } from "next/navigation";
+import { getMemberSession } from "@/lib/memberSession";
+import { accountLink } from "@/lib/productReturn";
+import UnavailablePurchase from "./_components/UnavailablePurchase";
 import { getPurchasePageData } from "./_server/getPurchasePageData";
 import PurchasePageClient from "./_components/PurchasePageClient";
 
@@ -8,14 +12,17 @@ interface PurchasePageProps {
   }>;
 }
 
+export const dynamic = "force-dynamic";
+
 export default async function PurchasePage({ params }: PurchasePageProps) {
   const { slug } = await params;
-  const aggregateData = (await getPurchasePageData(slug)) as PurchasePageAggregateData | null;
-  if (!aggregateData) {
-    // minimal not-found handling without importing next/navigation to keep scope tight
-    return null;
+  const [aggregateData, available] = await Promise.all([
+    getPurchasePageData(slug).catch(() => null),
+    saleAvailability(),
+  ]);
+  if (!aggregateData || !matchesSale(available.get(slug), aggregateData.offer)) {
+    return <UnavailablePurchase slug={slug} />;
   }
-
-  return <PurchasePageClient aggregateData={aggregateData} />;
+  if (!(await getMemberSession()).authenticated) redirect(accountLink("/login", "/purchase/" + slug));
+  return <PurchasePageClient paymentReady key={slug} aggregateData={aggregateData} />;
 }
-

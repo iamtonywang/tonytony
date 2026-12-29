@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { getAdminSession } from "@/app/admin/_server/getAdminSession";
 import Link from "next/link";
 
 const PRODUCT_SLUGS = [
@@ -12,6 +14,7 @@ const PRODUCT_SLUGS = [
 ] as const;
 
 export default async function Page() {
+	if (!(await getAdminSession()).isAdmin) redirect("/");
 	return (
 		<div style={{ maxWidth: 1080, margin: "0 auto", textAlign: "center" }}>
 			<h1 style={{ margin: "12px 0 8px" }}>Product Management</h1>

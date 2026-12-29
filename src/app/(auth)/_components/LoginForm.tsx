@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "./LoginForm.module.css";
 
-export default function LoginForm() {
+import { accountLink } from "@/lib/productReturn";
+
+export default function LoginForm({destination}: {destination: string}) {
   const router = useRouter();
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
@@ -50,8 +52,8 @@ export default function LoginForm() {
       const message = (data as { message?: unknown }).message;
       if (ok === true) {
         setSuccess("로그인이 완료되었습니다.");
-        // 로그인 직후 상단 Header props(authenticated, loginId, isPartner) 재계산 목적
-        router.replace("/");
+        // 로그인 직후 상단 Header 로그인 상태 재계산 목적
+        router.replace(destination);
         router.refresh();
         return;
       }
@@ -114,7 +116,7 @@ export default function LoginForm() {
 
             <div className={styles.signup}>
               <p style={{ marginTop: 12 }}>
-                <Link href="/signup">회원가입</Link>
+                <Link href={accountLink("/signup", destination)}>회원가입</Link>
               </p>
             </div>
           </form>

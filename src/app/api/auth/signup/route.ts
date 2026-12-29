@@ -14,10 +14,7 @@ function isNonEmptyString(v: unknown): v is string {
 }
 
 function validateBasicPhone(phone: string): boolean {
-  // Keep validation intentionally basic; final validation can be handled by Supabase/Auth.
-  // Accept digits, optional leading `+`, and common separators.
-  const normalized = phone.replace(/\s+/g, "");
-  return /^\+?\d[\d-]{6,14}$/.test(normalized);
+  return /^010\d{8}$/.test(phone);
 }
 
 export async function POST(req: Request) {
@@ -44,28 +41,28 @@ export async function POST(req: Request) {
   const loginId = isNonEmptyString(body?.login_id) ? body.login_id.trim() : "";
   const password = typeof body?.password === "string" ? body.password : "";
   const phoneRaw = isNonEmptyString(body?.phone) ? body.phone.trim() : "";
-  const phone = phoneRaw.replace(/\D/g, "");
+  const phone = phoneRaw.replace(/[\s-]/g, "");
 
   // Basic server-side validation (client format checks only; final shape check stays here).
   const minPasswordLength = 6;
   if (!loginId) {
-    console.error("[signup][400][invalid-login-id]", loginId);
+    console.error("[signup][400][invalid-login-id]");
     return NextResponse.json(
       { ok: false, message: "로그인 ID를 입력해 주세요." },
       { status: 400 },
     );
   }
   if (!password || password.length < minPasswordLength) {
-    console.error("[signup][400][invalid-password]", loginId, phone);
+    console.error("[signup][400][invalid-password]");
     return NextResponse.json(
       { ok: false, message: "비밀번호를 올바르게 입력해 주세요." },
       { status: 400 },
     );
   }
   if (!phone || !validateBasicPhone(phone)) {
-    console.error("[signup][400][invalid-phone]", phone);
+    console.error("[signup][400][invalid-phone]");
     return NextResponse.json(
-      { ok: false, message: "전화번호를 올바르게 입력해 주세요." },
+      { ok: false, message: "010으로 시작하는 휴대전화 번호 11자리를 입력해 주세요." },
       { status: 400 },
     );
   }
@@ -86,9 +83,6 @@ export async function POST(req: Request) {
     console.error(
       "[signup][check_signup_duplicates]",
       duplicateError?.code,
-      duplicateError?.message,
-      duplicateError?.details,
-      duplicateError?.hint,
     );
     return NextResponse.json(
       { ok: false, message: "회원가입에 실패했습니다." },
@@ -142,7 +136,7 @@ export async function POST(req: Request) {
   });
 
   if (error) {
-    console.error("[signup][400][signUp-error]", loginId, phone);
+    console.error("[signup][400][signUp-error]");
     return NextResponse.json(
       { ok: false, message: "회원가입에 실패했습니다." },
       { status: 400 },
@@ -181,14 +175,12 @@ export async function POST(req: Request) {
     console.error(
       "[signup][create_user_after_signup]",
       insertError?.code,
-      insertError?.message,
-      insertError?.details,
-      insertError?.hint,
     );
     if (userId) {
       try {
-        await admin.auth.admin.deleteUser(userId, false);
-      } catch {}
+        const cleanup = await admin.auth.admin.deleteUser(userId, false);
+        if (cleanup.error) console.error("[signup][cleanup-failed]");
+      } catch { console.error("[signup][cleanup-unavailable]"); }
     }
     return NextResponse.json(
       { ok: false, message: "회원가입에 실패했습니다." },

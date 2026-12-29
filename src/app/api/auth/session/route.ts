@@ -1,11 +1,6 @@
-import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly";
+import { getMemberSession } from "@/lib/memberSession";
 
 export async function GET() {
-  const supabase = await getSupabaseServerReadonlyClient();
-  const { data } = await supabase.auth.getUser();
-
-  return Response.json({
-    authenticated: !!data.user
-  });
+  const { authenticated } = await getMemberSession();
+  return Response.json({ authenticated }, { headers: { "Cache-Control": "private, no-store" } });
 }
-

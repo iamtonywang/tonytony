@@ -1,20 +1,5 @@
-import { NextResponse } from "next/server";
+import { handlePayment } from "@/lib/tossPayment";
 
-export async function POST() {
-  return NextResponse.json(
-    {
-      ok: false,
-      paymentId: null,
-      orderId: null,
-      message: "결제 서비스 준비 중입니다.",
-      errors: null,
-      code: "payments_not_ready",
-    },
-    {
-      status: 503,
-      headers: {
-        "Cache-Control": "private, no-store",
-      },
-    },
-  );
+export async function POST(req: Request) {
+  return handlePayment(req, "confirm");
 }

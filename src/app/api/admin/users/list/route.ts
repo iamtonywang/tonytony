@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
 	const rows = Array.isArray(data) ? (data as UserRow[]) : [];
 	const ids = rows.map((row) => row.id).filter((id) => typeof id === "number");
 
-	let realNameByUserId = new Map<number, string | null>();
+	const realNameByUserId = new Map<number, string | null>();
 	if (ids.length > 0) {
 		const { data: profRows, error: profErr } = await supabase
 			.from("user_profiles")

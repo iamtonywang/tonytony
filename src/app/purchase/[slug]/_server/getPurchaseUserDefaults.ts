@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { getHeaderSession } from "@/components/sections/Header/_server/getHeaderSession";
+import { getMemberSession } from "@/lib/memberSession";
 import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly";
 
 type Defaults = {
@@ -29,8 +29,8 @@ type ProfileRow = {
 };
 
 export async function getPurchaseUserDefaults(): Promise<Defaults> {
-  const headerSession = await getHeaderSession();
-  if (!headerSession.authenticated || !headerSession.loginId) {
+  const member = await getMemberSession();
+  if (!member.authenticated || !member.loginId) {
     return {
       buyerDefaults: null,
       receiverDefaults: null,
@@ -43,29 +43,31 @@ export async function getPurchaseUserDefaults(): Promise<Defaults> {
   // Load own users row (RLS should permit own row selection)
   const { data: usersRows } = await supabase
     .from("users")
-    .select("id, phone, email")
-    .eq("login_id", headerSession.loginId)
+    .select("id, phone, contact_email")
+    .eq("id", member.userId)
     .limit(1);
   const userRow = Array.isArray(usersRows) && usersRows.length === 1 ? usersRows[0] as {
     id: number;
     phone: string | null;
-    email: string | null;
+    contact_email: string | null;
   } : null;
 
   // Load profile by users.id when present
   let profile: ProfileRow | null = null;
   if (userRow && typeof userRow.id === "number") {
-    const { data: profileRows } = await supabase
+    const { data: profileRows, error: profileError } = await supabase
       .from("user_profiles")
       .select("real_name, zipcode, address1, address2")
       .eq("user_id", userRow.id)
       .limit(1);
+    if (profileError) throw Error("profile_unavailable");
     profile = Array.isArray(profileRows) && profileRows.length === 1 ? (profileRows[0] as ProfileRow) : null;
   }
 
   const realName = profile?.real_name ?? null;
   const phone = (userRow?.phone ?? null);
-  const email = (userRow?.email ?? null);
+  // users.email is an internal auth identifier, never a delivery contact.
+  const email = userRow?.contact_email ?? null;
 
   return {
     buyerDefaults: {

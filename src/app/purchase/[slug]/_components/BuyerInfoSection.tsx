@@ -15,7 +15,7 @@ export default function BuyerInfoSection({ buyerName, buyerPhone, buyerEmail, on
       <h2 className={styles.title}>Buyer Information</h2>
       <div className={styles.formRow}>
         <label className={styles.centeredText}>
-          Name
+          Name (optional)
           <input value={buyerName} onChange={(e) => onChange("buyerName", e.target.value)} />
         </label>
       </div>
@@ -27,7 +27,7 @@ export default function BuyerInfoSection({ buyerName, buyerPhone, buyerEmail, on
       </div>
       <div className={styles.formRow}>
         <label className={styles.centeredText}>
-          Email
+          Email (optional)
           <input value={buyerEmail} onChange={(e) => onChange("buyerEmail", e.target.value)} />
         </label>
       </div>

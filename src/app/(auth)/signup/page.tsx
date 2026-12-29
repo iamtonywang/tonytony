@@ -1,6 +1,8 @@
 import SignupForm from "../_components/SignupForm";
 
-export default function SignupPage() {
-  return <SignupForm />;
+import { productReturn } from "@/lib/productReturn";
+
+export default async function SignupPage({searchParams}: {searchParams: Promise<{returnTo?: string | string[]}>}) {
+  return <SignupForm destination={productReturn((await searchParams).returnTo)} />;
 }
 

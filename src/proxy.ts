@@ -1,5 +1,6 @@
+import { databaseTarget } from "@/lib/supabase/target";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
 import { getKstDateString } from "@/lib/metrics/kstDate";
 
@@ -45,21 +46,17 @@ function shouldBypassProxyProcessing(pathname: string): boolean {
 	return STATIC_ASSET_EXTENSION.test(pathname);
 }
 
-/** 문서·페이지 요청만 방문 기록. 정적 에셋·미디어·API 경로는 제외. */
-function isDocumentPathForVisitLog(pathname: string): boolean {
-	if (shouldBypassProxyProcessing(pathname)) {
+// Count customer-facing document navigations, not speculative requests or admin traffic.
+function shouldRecordDocument(request: NextRequest) {
+	const { pathname } = request.nextUrl;
+	const h = request.headers;
+	if (request.method !== "GET" || !/^\/(?:|why|board|terms|ourwork|privacy|mypage|login|signup|products|(?:products|purchase)\/[a-z0-9-]+)\/?$/.test(pathname))
 		return false;
-	}
-	if (pathname.startsWith("/api") || pathname.startsWith("/_next")) {
+	if (h.has("rsc") || h.has("next-router-prefetch") || h.has("next-router-segment-prefetch") ||
+		h.has("x-middleware-prefetch") || /prefetch|prerender/i.test([h.get("purpose"), h.get("sec-purpose")].join(" ")))
 		return false;
-	}
-	return true;
-}
-
-function shortRpcErrorBody(text: string, maxLen = 240): string {
-	const s = text.replace(/\s+/g, " ").trim();
-	if (s.length <= maxLen) return s;
-	return `${s.slice(0, maxLen)}…`;
+	const dest = h.get("sec-fetch-dest");
+	return dest ? dest === "document" : /text\/html/i.test(h.get("accept") ?? "");
 }
 
 async function recordSiteVisitSafe(params: {
@@ -69,8 +66,7 @@ async function recordSiteVisitSafe(params: {
 	authUserId: string | null;
 	visitorToken: string | null;
 	isAuthenticated: boolean;
-	path: string;
-	referrer: string | null;
+
 }): Promise<void> {
 	const { supabaseUrl, serviceRoleKey } = params;
 
@@ -82,6 +78,8 @@ async function recordSiteVisitSafe(params: {
 	try {
 		const res = await fetch(`${supabaseUrl}/rest/v1/rpc/record_site_daily_visit`, {
 			method: "POST",
+			cache: "no-store",
+			signal: AbortSignal.timeout(3000),
 			headers: {
 				"Content-Type": "application/json",
 				apikey: serviceRoleKey,
@@ -92,26 +90,27 @@ async function recordSiteVisitSafe(params: {
 				p_auth_user_id: params.authUserId,
 				p_visitor_token: params.visitorToken,
 				p_is_authenticated: params.isAuthenticated,
-				p_path: params.path,
-				p_referrer: params.referrer,
+				p_path: null,
+				p_referrer: null,
 			}),
 		});
 
 		if (!res.ok) {
-			const errText = await res.text().catch(() => "");
-			console.warn(
-				"[proxy][visit] rpc failed",
-				`status=${res.status} body=${shortRpcErrorBody(errText)}`,
-			);
-			return;
+			console.warn("[proxy][visit] recording failed", res.status);
 		}
-	} catch (e) {
-		console.error("[proxy][visit] record_site_daily_visit error", e);
+		await res.body?.cancel();
+	} catch {
+		console.warn("[proxy][visit] recording unavailable");
 	}
 }
 
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
 	const pathname = request.nextUrl.pathname;
+	const config = databaseTarget();
+	if (!config) {
+		return NextResponse.json({ ok: false, message: "서비스 준비 중입니다." },
+			{ status: 503, headers: { "Cache-Control": "no-store" } });
+	}
 
 	if (shouldBypassProxyProcessing(pathname)) {
 		return NextResponse.next({ request });
@@ -121,13 +120,14 @@ export async function proxy(request: NextRequest) {
 		request,
 	});
 
-	const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-	const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+	const { url, anonKey } = config;
 
-	const existingVisitor = request.cookies.get(VISITOR_TOKEN_COOKIE)?.value ?? null;
+	const shouldRecordVisit = shouldRecordDocument(request);
+	const rawVisitor = request.cookies.get(VISITOR_TOKEN_COOKIE)?.value ?? "";
+	const existingVisitor = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(rawVisitor) ? rawVisitor : null;
 	let visitorToken = existingVisitor;
-	const isNewVisitorToken = !visitorToken;
-	if (!visitorToken) {
+	const isNewVisitorToken = shouldRecordVisit && !visitorToken;
+	if (isNewVisitorToken) {
 		visitorToken = crypto.randomUUID();
 		request.cookies.set(VISITOR_TOKEN_COOKIE, visitorToken);
 		supabaseResponse.cookies.set(VISITOR_TOKEN_COOKIE, visitorToken, {
@@ -202,7 +202,7 @@ export async function proxy(request: NextRequest) {
 		}
 	}
 
-	const shouldRecordVisit = isDocumentPathForVisitLog(pathname);
+
 
 	if (shouldRecordVisit) {
 		let visitDateStr: string;
@@ -214,18 +214,16 @@ export async function proxy(request: NextRequest) {
 
 		if (visitDateStr) {
 			const isAuthenticated = Boolean(authUserId);
-			const serviceRole = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+			const serviceRole = config.serviceRoleKey ?? "";
 
-			void recordSiteVisitSafe({
+			event.waitUntil(recordSiteVisitSafe({
 				supabaseUrl: url,
 				serviceRoleKey: serviceRole,
 				visitDate: visitDateStr,
 				authUserId: isAuthenticated ? authUserId : null,
 				visitorToken: isAuthenticated ? null : visitorToken,
 				isAuthenticated,
-				path: pathname,
-				referrer: request.headers.get("referer") ?? null,
-			});
+			}));
 		}
 	}
 

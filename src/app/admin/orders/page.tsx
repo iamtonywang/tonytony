@@ -1,18 +1,10 @@
-import { getOrdersModuleSummary } from "./_server/getOrdersModuleSummary";
-import OrderSummary from "./_components/OrderSummary";
-import OrdersModuleClient from "./_components/OrdersModuleClient";
+import { redirect } from "next/navigation";
+import { records } from "../_server/records";
+import Records from "../Records";
 
 export default async function Page() {
-	const summary = await getOrdersModuleSummary();
-
-	return (
-		<div style={{ maxWidth: 1080, margin: "0 auto" }}>
-			<h1 style={{ textAlign: "center", margin: "12px 0 8px" }}>Orders Module</h1>
-			<p style={{ textAlign: "center", color: "rgba(255,255,255,0.85)", marginBottom: 20 }}>
-				주문 통계 · 목록(20건 단위) · 상세(선택 시 조회)
-			</p>
-			<OrderSummary data={summary} />
-			<OrdersModuleClient />
-		</div>
-	);
+  const access = await records("orders", "access");
+  if (access.state === "denied") redirect("/admin");
+  if (access.state !== "ok") return <p role="alert">조회 권한을 확인하지 못했습니다. 다시 시도해 주세요.</p>;
+  return <Records area="orders" />;
 }

@@ -1,3 +1,4 @@
+import { canRead } from "@/app/admin/_server/adminRead";
 import { NextRequest, NextResponse } from "next/server";
 
 import { getAdminProductReviewsBySlug } from "@/app/admin/products/_server/getAdminProductReviewsBySlug";
@@ -13,7 +14,7 @@ async function requireActiveAdmin(): Promise<
 	if (!auth?.user) {
 		return { ok: false, status: 401, message: "unauthorized" };
 	}
-	const { data: meRows } = await supabase.from("users").select("id").eq("auth_user_id", auth.user.id).limit(1);
+	const { data: meRows } = await supabase.from("users").select("id").eq("auth_user_id", auth.user.id).eq("user_status", "active").limit(1);
 	const me = Array.isArray(meRows) && meRows.length === 1 ? (meRows[0] as { id: number }) : null;
 	if (!me) {
 		return { ok: false, status: 404, message: "user_not_found" };
@@ -31,6 +32,9 @@ async function requireActiveAdmin(): Promise<
 }
 
 export async function GET(req: NextRequest) {
+	if (!(await canRead("privateBoard"))) {
+		return NextResponse.json({ ok: false, message: "admin_forbidden" }, { status: 403 });
+	}
 	const slugRaw = req.nextUrl.searchParams.get("slug");
 	const slug = typeof slugRaw === "string" ? slugRaw.trim() : "";
 	if (!slug) {

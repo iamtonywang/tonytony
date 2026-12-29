@@ -1,0 +1,15 @@
+.panel { max-width: 48rem; margin: 1rem auto; text-align: left; line-height: 1.6; overflow-wrap: anywhere; }
+.panel button, .panel select, .panel textarea, .panel input:not([type="checkbox"]) {
+  border: 1px solid currentColor; border-radius: .4rem; font: inherit; padding: .5rem .75rem;
+  max-width: 100%; color: inherit; background: transparent;
+}
+.panel button { cursor: pointer; margin: .25rem 0; }
+.panel button:disabled { opacity: .55; cursor: wait; }
+.panel button:hover, .panel button:focus-visible { background: #8883; }
+.panel form { display: grid; gap: .75rem; padding: .8rem 0; }
+.panel select, .panel textarea, .panel input:not([type="checkbox"]) { display: block; width: 100%; box-sizing: border-box; }
+.panel option { background: #fff; color: #161616; }
+.panel ol { list-style: none; margin: 1rem 0; padding: 0; }
+.panel li { display: flex; gap: .25rem 1rem; flex-wrap: wrap; border-bottom: 1px solid #8886; padding: .6rem 0; }
+.panel time { font-size: .875rem; opacity: .85; }
+.panel address { font-style: normal; }

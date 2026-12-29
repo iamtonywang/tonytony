@@ -1,0 +1,33 @@
+.editor, .editor fieldset, .editor label {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+	text-align: left;
+	color: white;
+	font-size: 15px;
+}
+.editor fieldset {
+	min-width: 0;
+	padding: 14px;
+	margin: 0;
+	border: 1px solid #aaa;
+}
+.editor label { gap: 5px; }
+.editor p { margin: 0; font-size: 14px; line-height: 1.6; }
+.editor [role="alert"] { padding: 10px; background: #722928; }
+.editor input, .edit, .buttons button {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: 8px 12px;
+	background: transparent;
+	border: 1px solid #bbb;
+	color: white;
+	font-size: 16px;
+	border-radius: 4px;
+}
+.editor input::placeholder { color: #ddd; }
+.buttons { display: flex; gap: 12px; }
+.buttons button[type="submit"] { background: white; color: #222; }
+.edit, .buttons button { cursor: pointer; }
+.edit:disabled, .buttons button:disabled { cursor: wait; opacity: .7; }

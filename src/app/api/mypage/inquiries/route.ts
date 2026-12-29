@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly";
-import { getHeaderSession } from "@/components/sections/Header/_server/getHeaderSession";
+import { getMemberSession } from "@/lib/memberSession";
 
 type InquiryItem = {
   inquiryType: string | null;
@@ -12,29 +12,20 @@ type InquiryItem = {
 };
 
 export async function GET(_req: NextRequest) {
-  const headerSession = await getHeaderSession();
-  if (!headerSession.authenticated || !headerSession.loginId) {
+  const member = await getMemberSession();
+  if (!member.authenticated || !member.loginId) {
     return NextResponse.json({ ok: false, items: [], message: "Unauthorized" }, { status: 401 });
   }
 
   const supabase = await getSupabaseServerReadonlyClient();
 
-  // users.id 내부 조회 (응답 노출 금지)
-  const { data: usersRows } = await supabase
-    .from("users")
-    .select("id")
-    .eq("login_id", headerSession.loginId)
-    .limit(1);
-  const userRow = Array.isArray(usersRows) && usersRows.length === 1 ? (usersRows[0] as { id: number }) : null;
-  if (!userRow || typeof userRow.id !== "number") {
-    return NextResponse.json({ ok: false, items: [], message: "user_not_found" }, { status: 404 });
-  }
+  const userId = member.userId;
 
   // 본인 문의 목록 (DDL 기준 실제 컬럼: user_id, title, inquiry_status, created_at, answered_at)
   const { data: inquiryRows, error: inquiryErr } = await supabase
     .from("inquiries")
     .select("title, inquiry_status, created_at, answered_at")
-    .eq("user_id", userRow.id)
+    .eq("user_id", userId)
     .order("created_at", { ascending: false });
 
   if (inquiryErr) {

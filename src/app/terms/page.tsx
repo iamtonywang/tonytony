@@ -1,20 +1,62 @@
+import Link from "next/link";
+import { merchant } from "@/components/sections/Footer/merchant";
+import styles from "../policy.module.css";
+
+export const metadata = { title: "이용약관" };
+
 export default function TermsPage() {
   return (
-    <main
-      style={{
-        width: "100%",
-        maxWidth: "980px",
-        margin: "0 auto",
-        padding: "48px 16px 64px",
-        color: "#ffffff",
-        lineHeight: 1.6,
-      }}
-    >
-      <h1 style={{ margin: "0 0 16px", fontSize: "35px", fontWeight: 300 }}>Terms</h1>
-      <p style={{ margin: 0, fontSize: "14px", fontWeight: 300 }}>
-        These Terms govern access to and use of TONYWANG services and content. By using this site, you agree to use
-        the service lawfully, respect intellectual property, and accept updates to policy terms when published.
-      </p>
-    </main>
+    <article className={styles.article} lang="ko">
+      <h1>이용약관</h1>
+      <p className={styles.note}>현재 판매 준비 중입니다. 상품별 배송 일정과 배송비·반품비는 아직 확정되지 않았습니다. 아래 주문·결제 안내는 판매가 시작된 상품에 적용됩니다.</p>
+      <nav aria-label="약관 바로가기">
+        <a href="#payment">주문·결제</a>
+        <a href="#returns">취소·반품·환불</a>
+        <a href="#support">문의와 분쟁 해결</a>
+      </nav>
+      <section>
+        <h2>1. 서비스와 회원 계정</h2>
+        <p>{merchant.name}이 직접 운영하는 온라인 쇼핑몰입니다. 상품 정보는 로그인 없이 볼 수 있습니다. 상품 주문과 주문 내역 조회에는 본인 회원 계정이 필요합니다.</p>
+        <p>가입할 때 아이디와 비밀번호, 휴대전화번호를 입력합니다. 연락처와 기본 배송지는 <Link href="/mypage">마이페이지</Link>에서 현재 비밀번호를 확인한 뒤 수정할 수 있습니다.</p>
+        <p>본인 정보를 정확하게 입력하고 다른 사람에게 계정이나 비밀번호를 알려주지 마세요. 계정 도용이 의심되거나 회원 탈퇴를 원하시면 고객센터로 연락해 주세요.</p>
+      </section>
+      <section id="payment">
+        <h2>2. 주문과 결제</h2>
+        <ol style={{ paddingLeft: "1.35em" }}>
+          <li>상품 상세 화면에서 판매 중인 상품을 선택하고 주문자와 수령인 정보, 배송지, 수량을 입력합니다.</li>
+          <li>결제수단을 선택하고 약관과 개인정보 안내를 읽어 주세요. 상품명, 수량, 할인액, 배송비, 총 결제금액을 확인한 뒤 내용을 변경하거나 주문을 접수합니다.</li>
+          <li>주문번호가 발급되면 카드 결제를 진행합니다. 주문번호만으로는 카드 승인 여부를 알 수 없습니다.</li>
+        </ol>
+        <p>주문 접수 중 응답이 끊기면 같은 탭에서 접수 결과를 먼저 확인하세요. 결제창이 닫히면 <Link href="/mypage?tab=orders">주문 내역</Link>에서 상태를 확인하세요. 결제 확인 중에는 다시 결제하지 마세요. 카드 승인 내역과 다르면 고객센터로 문의해 주세요.</p>
+      </section>
+      <section>
+        <h2>3. 배송과 주문 변경</h2>
+        <p>배송은 주문 시 입력한 수령인과 배송지 정보를 기준으로 합니다. 회원정보를 바꿔도 이미 접수된 주문의 배송지는 바뀌지 않습니다. 배송지 수정이나 배송 지연에 관한 문의는 주문번호와 함께 접수해 주세요.</p>
+      </section>
+      <section id="returns">
+        <h2>4. 주문 취소와 청약철회</h2>
+        <p>마이페이지의 해당 주문에서 가능한 취소 또는 반품 절차를 선택하세요. 해당 버튼이 없거나 일부 상품만 반품하려는 경우에도 고객센터나 이메일로 청약철회 의사를 알릴 수 있습니다.</p>
+        <ul>
+          <li>통상 계약 내용을 담은 서면을 받은 날부터 7일 이내에 청약철회할 수 있습니다. 상품이 더 늦게 도착하면 수령일부터 계산합니다.</li>
+          <li>표시·광고 또는 계약 내용과 다른 상품을 받았다면 수령일부터 3개월 이내이면서 그 사실을 알았거나 알 수 있었던 날부터 30일 이내에 청약철회할 수 있습니다.</li>
+          <li>소비자 책임으로 상품이 훼손되거나 사용으로 가치가 현저히 감소한 경우 등에는 법에서 정한 요건에 따라 제한될 수 있습니다. 내용 확인을 위한 포장 훼손만으로 철회가 제한되지는 않습니다.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>5. 반환 비용과 환급</h2>
+        <p>단순 변심에 따른 반환 비용은 원칙적으로 소비자가 부담합니다. 상품이 표시·광고 또는 계약 내용과 다르면 판매자가 부담합니다. 사업장 주소나 연구소로 임의 발송하지 마시고 고객센터에서 회수 방법과 반품지를 확인해 주세요.</p>
+        <p>청약철회에 따른 환급 기한은 상품을 돌려받은 날부터 3영업일 이내입니다. 상품을 공급하지 않은 경우에는 청약철회일부터 3영업일 이내입니다. 실제 카드 명세 반영 시점은 카드사에 따라 다를 수 있습니다.</p>
+        <p>사이트의 자동 처리 범위와 관계없이 <a href="https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1031805835">전자상거래법상 청약철회 권리</a>와 그 밖의 법정 권리는 보장됩니다.</p>
+      </section>
+      <section>
+        <h2>6. 후기와 문의</h2>
+        <p><Link href="/board">통합 게시판</Link>에서 구매 후기를 작성할 때는 공개 여부를 확인하세요. 고객 문의는 비공개입니다. 이전 주문에 관한 문의는 ‘내 문의’에서 해당 주문번호를 선택하세요. 게시물에 비밀번호, 카드번호, 다른 사람의 개인정보를 적지 마세요. 타인의 권리를 침해하거나 서비스와 무관한 게시물은 노출이 제한될 수 있습니다.</p>
+      </section>
+      <section id="support">
+        <h2>7. 문의와 분쟁 해결</h2>
+        <p>주문, 배송, 환급에 관한 불편 사항은 <Link href="/board?tab=inquiry">내 문의</Link> 또는 고객센터 <a href={"tel:" + merchant.phone}>{merchant.phone}</a> · <a href={"mailto:" + merchant.support}>{merchant.support}</a>로 접수해 주세요. 해결되지 않은 분쟁은 소비자분쟁조정 등 법정 구제 절차를 이용할 수 있습니다.</p>
+        <p>계정과 주문에 사용하는 정보는 <Link href="/privacy">개인정보처리방침</Link>에서 확인하세요.</p>
+      </section>
+    </article>
   );
 }

@@ -1,3 +1,4 @@
+import { canRead } from "@/app/admin/_server/adminRead";
 import "server-only";
 
 import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly";
@@ -22,6 +23,7 @@ function hasAnswerText(answer: unknown): answer is string {
  * Admin-only read: product by slug (no public visibility filter) + inquiries for that product.
  */
 export async function getAdminProductInquiriesBySlug(slug: string): Promise<AdminProductInquiryListItem[]> {
+	if (!(await canRead("privateBoard"))) return [];
 	const supabase = await getSupabaseServerReadonlyClient();
 
 	const { data: prodRows, error: prodErr } = await supabase

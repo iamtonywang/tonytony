@@ -1,28 +1,29 @@
 import "server-only";
-
 import { cache } from "react";
-
-import { getHeaderSession } from "@/components/sections/Header/_server/getHeaderSession";
+import { getMemberSession } from "@/lib/memberSession";
+import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly";
 
 export type AdminSession = {
-	authenticated: boolean;
-	isAdmin: boolean;
-	adminRole: string | null;
-	loginId: string | null;
+  authenticated: boolean;
+  isAdmin: boolean;
+  adminRole: string | null;
+  loginId: string | null;
 };
 
-/**
- * AdminLayout guard: delegates to getHeaderSession() only (no extra auth.getUser).
- * Wrapped in React.cache so repeated calls in the same RSC request share work with RootLayout.
- */
-export const getAdminSession = cache(async function getAdminSession(): Promise<AdminSession> {
-	const headerSession = await getHeaderSession();
-
-	return {
-		authenticated: headerSession.authenticated,
-		isAdmin: headerSession.isAdmin,
-		adminRole: null,
-		loginId: headerSession.loginId,
-	};
+export const getAdminSession = cache(async (): Promise<AdminSession> => {
+  const { authenticated, loginId, userId } = await getMemberSession();
+  const denied = { authenticated, loginId, isAdmin: false, adminRole: null };
+  if (!authenticated) return denied;
+  try {
+    const db = await getSupabaseServerReadonlyClient();
+    const { data, error } = await db.from("admins")
+      .select("admin_status, admin_role")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error || data?.admin_status !== "active" ||
+        !(["super_admin", "operator", "settlement_manager", "cs_manager"].includes(data.admin_role))) return denied;
+    return { authenticated, loginId, isAdmin: true, adminRole: data.admin_role };
+  } catch {
+    return denied;
+  }
 });
-

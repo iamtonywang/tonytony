@@ -2,7 +2,11 @@ export type MyPageSummary = {
 	loginId: string | null;
 	realName: string | null;
 	phone: string | null;
-	isPartner: boolean;
+	contactEmail: string | null;
+	zipcode: string | null;
+	address1: string | null;
+	address2: string | null;
+	revision: string | null;
 };
 
-export type MyPageTab = "profile" | "orders" | "refunds" | "inquiries" | "partner";
+export type MyPageTab = "profile" | "orders" | "refunds" | "inquiries";

@@ -21,7 +21,7 @@ export default async function RootLayout({
   const headerSession = await getHeaderSession();
 
   return (
-    <html lang="en">
+    <html lang="ko">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -39,12 +39,7 @@ export default async function RootLayout({
         <meta name="naver-site-verification" content="3d65343f49b45e75cb45a504e891369ccf306bc3" />
       </head>
       <body>
-        <Header
-          authenticated={headerSession.authenticated}
-          loginId={headerSession.loginId}
-          isPartner={headerSession.isPartner}
-          isAdmin={headerSession.isAdmin}
-        />
+        <Header isLoggedIn={headerSession.isLoggedIn} />
         <main>{children}</main>
         <Footer />
       </body>

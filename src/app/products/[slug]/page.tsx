@@ -9,6 +9,8 @@ interface ProductDetailPageProps {
   }>;
 }
 
+export const dynamic = "force-dynamic";
+
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
   const { slug } = await params;
   const product = await getPublicProductDetailBySlug(slug);

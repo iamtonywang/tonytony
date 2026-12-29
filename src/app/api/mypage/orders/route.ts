@@ -1,9 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { NextResponse } from "next/server";
 
 import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly";
-import { getHeaderSession } from "@/components/sections/Header/_server/getHeaderSession";
+import { getMemberSession } from "@/lib/memberSession";
 
 type OrderItem = {
+  products: string[];
+  direct: boolean;
   orderNumber: string;
   orderStatus: string;
   paymentStatus: string;
@@ -14,38 +17,30 @@ type OrderItem = {
   paymentMethod: string | null;
 };
 
-export async function GET(_req: NextRequest) {
-  const headerSession = await getHeaderSession();
-  if (!headerSession.authenticated || !headerSession.loginId) {
+export async function GET() {
+  const member = await getMemberSession();
+  if (!member.authenticated || !member.loginId) {
     return NextResponse.json({ ok: false, items: [], message: "Unauthorized" }, { status: 401 });
   }
 
   const supabase = await getSupabaseServerReadonlyClient();
 
-  // users.id 내부 조회 (응답 노출 금지)
-  const { data: usersRows } = await supabase
-    .from("users")
-    .select("id")
-    .eq("login_id", headerSession.loginId)
-    .limit(1);
-  const userRow = Array.isArray(usersRows) && usersRows.length === 1 ? (usersRows[0] as { id: number }) : null;
-  if (!userRow || typeof userRow.id !== "number") {
-    return NextResponse.json({ ok: false, items: [], message: "user_not_found" }, { status: 404 });
-  }
+  const userId = member.userId;
 
   // 본인 주문 목록 (최신순)
   const { data: orderRows, error: orderErr } = await supabase
     .from("orders")
-    .select("id, order_number, order_status, payment_status, final_amount, ordered_at")
-    .eq("user_id", userRow.id)
+    .select("id::text, shipping_amount, order_number, order_status, payment_status, final_amount, ordered_at")
+    .eq("user_id", userId)
     .order("ordered_at", { ascending: false });
 
-  if (orderErr) {
+  if (orderErr || !orderRows) {
     return NextResponse.json({ ok: false, items: [], message: "orders_fetch_failed" }, { status: 500 });
   }
 
   const orders = Array.isArray(orderRows) ? (orderRows as Array<{
-    id: number;
+    id: string;
+    shipping_amount: string | number | null;
     order_number: string;
     order_status: string;
     payment_status: string;
@@ -59,15 +54,22 @@ export async function GET(_req: NextRequest) {
 
   const orderIds = orders.map((o) => o.id);
 
+  const { data: lines, error: lineError } = await getSupabaseAdminClient().from("order_items")
+    .select("order_id::text,product_name_snapshot,quantity,orders!inner(user_id)")
+    .eq("orders.user_id", userId).in("order_id", orderIds);
+  if (lineError || !lines) return NextResponse.json({ ok: false, items: [] }, { status: 503 });
+
   // 결제 정보: payment_method (nullable)
-  const { data: paymentRows } = await supabase
+  const { data: paymentRows, error: paymentError } = await getSupabaseAdminClient()
     .from("payments")
-    .select("id, order_id, payment_method")
-    .in("order_id", orderIds);
-  const orderIdToPaymentMethod = new Map<number, string | null>();
+    .select("order_id::text, payment_method, orders!inner(user_id)")
+    .eq("orders.user_id", userId)
+    .in("order_id", orderIds).order("created_at", { ascending: false });
+  const orderIdToPaymentMethod = new Map<string, string | null>();
+  if (paymentError || !paymentRows) return NextResponse.json({ ok: false, items: [] }, { status: 503 });
   if (Array.isArray(paymentRows)) {
-    for (const row of paymentRows as Array<{ id: number; order_id: number; payment_method: string | null }>) {
-      // 동일 주문에 여러 결제 레코드가 있을 수 있으나, 여기서는 임시로 첫 값만 사용
+    for (const row of paymentRows as Array<{ order_id: string; payment_method: string | null }>) {
+      // 생성 시각 내림차순으로 최신 결제수단만 표시한다.
       if (!orderIdToPaymentMethod.has(row.order_id)) {
         orderIdToPaymentMethod.set(row.order_id, row.payment_method ?? null);
       }
@@ -75,16 +77,17 @@ export async function GET(_req: NextRequest) {
   }
 
   // 환불 정보: 존재 여부 + 대표 상태 (nullable)
-  const { data: refundRows } = await supabase
+  const { data: refundRows, error: refundError } = await supabase
     .from("refunds")
-    .select("id, order_id, refund_status, created_at")
+    .select("order_id::text, refund_status, created_at")
     .in("order_id", orderIds);
-  const orderIdToRefundStatus = new Map<number, string | null>();
-  const orderIdHasRefund = new Map<number, boolean>();
+  const orderIdToRefundStatus = new Map<string, string | null>();
+  const orderIdHasRefund = new Map<string, boolean>();
+  if (refundError || !refundRows) return NextResponse.json({ ok: false, items: [] }, { status: 503 });
   if (Array.isArray(refundRows)) {
     // 가장 최근 생성 기준 1개 상태만 대표로 사용 (상세 목록은 RefundsSection 전용 API에서 처리)
-    const grouped = new Map<number, Array<{ refund_status: string | null; created_at: string }>>();
-    for (const row of refundRows as Array<{ id: number; order_id: number; refund_status: string | null; created_at: string }>) {
+    const grouped = new Map<string, Array<{ refund_status: string | null; created_at: string }>>();
+    for (const row of refundRows as Array<{ order_id: string; refund_status: string | null; created_at: string }>) {
       orderIdHasRefund.set(row.order_id, true);
       const arr = grouped.get(row.order_id) ?? [];
       arr.push({ refund_status: row.refund_status ?? null, created_at: row.created_at });
@@ -97,6 +100,8 @@ export async function GET(_req: NextRequest) {
   }
 
   const items: OrderItem[] = orders.map((o) => ({
+    products: lines.filter(line => line.order_id === o.id).map(line => line.product_name_snapshot + " × " + line.quantity),
+    direct: o.shipping_amount != null,
     orderNumber: o.order_number,
     orderStatus: o.order_status,
     paymentStatus: o.payment_status,

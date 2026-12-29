@@ -4,6 +4,8 @@ import SignatureLine from "@/components/sections/SignatureLine";
 import { getPublicProducts } from "./_server/getPublicProducts";
 import styles from "./page.module.css";
 
+export const dynamic = "force-dynamic";
+
 const FIXED_ORDER = [
   "nigajun-44",
   "nigajun-99",
@@ -72,16 +74,17 @@ export default async function ProductsPage() {
         <h1 className={styles.productSelectTitle}>NIGAJUN</h1>
         <h2 className={styles.productSelectSubtitle}>I MADE IT FOR YOU.</h2>
 
+        {!filteredAndSorted.length && <p role="status">현재 표시할 상품이 없습니다. 잠시 후 다시 확인해 주세요.</p>}
         <ul className={styles.productGrid}>
           {filteredAndSorted.map((item) => {
             if (!item.slug) return null;
-            const showComingSoon = item.slug !== "nigajun-44";
+            const showComingSoon = !item.canBuy;
             return (
               <li key={item.slug} className={styles.productGridItem}>
                 <Link href={`/products/${item.slug}`} prefetch={false} className={styles.productGridLink}>
                   <span className={styles.productGridName}>{item.productName ?? ""}</span>
                   {showComingSoon ? (
-                    <span className={styles.productGridComingSoon}>COMING SOON</span>
+                    <span className={styles.productGridComingSoon}>{item.productStatus === "sold_out" ? "품절" : "판매 준비 중"}</span>
                   ) : null}
                 </Link>
               </li>

@@ -1,3 +1,4 @@
+import { canRead } from "@/app/admin/_server/adminRead";
 import "server-only";
 
 import { getAdminSession } from "@/app/admin/_server/getAdminSession";
@@ -14,7 +15,7 @@ export async function requireActiveAdminReadonly(): Promise<
 	if (!session.authenticated) {
 		return { ok: false, reason: "unauthorized" };
 	}
-	if (!session.isAdmin) {
+	if (!session.isAdmin || !(await canRead("orders"))) {
 		return { ok: false, reason: "forbidden" };
 	}
 	const supabase = await getSupabaseServerReadonlyClient();

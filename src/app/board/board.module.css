@@ -1,0 +1,17 @@
+.board { width:min(740px,100%); padding:clamp(32px,6vw,80px) 20px; margin:auto; box-sizing:border-box; color:#252724; background:#faf9f6; min-height:66vh; font:16px/1.65 system-ui,sans-serif; overflow-wrap:anywhere; text-align:left }
+.board small { color:#5d615a; letter-spacing:.04em }
+.board h1 { font-size:32px; margin:2px 0 24px }
+.board nav,.tools { display:flex; align-items:center; gap:8px }
+.board nav button { flex:1; border:0; border-bottom:2px solid #dadbd6 }
+.board button,.board select,.board textarea { color:inherit; background:transparent; border:1px solid #b7bbb5; min-height:44px; padding:8px 12px; font:inherit; box-sizing:border-box; max-width:100%; min-width:0 }
+.board button,.board summary { cursor:pointer }
+.board button[aria-pressed=true],.board button[type=submit] { background:#23352e; color:white; border-color:#23352e }
+.board button:disabled { opacity:.45; cursor:default }
+.tools { justify-content:space-between; margin:20px 0 }
+.tools button { flex-shrink:0 }
+.board article,.board details { border-top:1px solid #d7d9d3; padding:20px 0 }
+.board article p { white-space:pre-wrap }
+.board h2 { font-size:18px; margin:4px 0 }
+.board blockquote { margin:12px 0 0; padding:16px; background:#eeefe9 }
+.board fieldset { margin:16px 0 0; border:none; padding:0; display:grid; gap:14px; min-width:0 }
+.board label select,.board textarea { display:block; width:100%; margin-top:4px }

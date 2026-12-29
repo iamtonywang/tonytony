@@ -1,8 +1,5 @@
-import { getPartnerPageSummary } from "./_server/getPartnerPageSummary";
-import PartnerShell from "./_components/PartnerShell";
+import { notFound } from "next/navigation";
 
-export default async function Page() {
-	const summary = await getPartnerPageSummary();
-	return <PartnerShell summary={summary} />;
+export default function Page() {
+  notFound();
 }
-

@@ -2,20 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { accountLink } from "@/lib/productReturn";
 import styles from "./Header.module.css";
 
-type HeaderProps = {
-  authenticated: boolean;
-  loginId: string | null;
-  isPartner: boolean;
-  isAdmin: boolean;
-};
-
-export default function Header({ authenticated, loginId, isPartner, isAdmin }: HeaderProps) {
+export default function Header({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
 
   const handleMenuToggle = () => {
     setIsMenuOpen((prev) => !prev);
@@ -23,20 +18,6 @@ export default function Header({ authenticated, loginId, isPartner, isAdmin }: H
 
   const handleMenuClose = () => {
     setIsMenuOpen(false);
-  };
-
-  const renderLoginId = () => {
-    // 로그인 아이디는 5자리까지만 노출, 전체값은 title로만 유지
-    const raw = loginId?.trim() ?? "";
-    if (!raw) {
-      return <span className={styles.link}>ACCOUNT</span>;
-    }
-    const visible = raw.length > 5 ? `@${raw.slice(0, 5)}…` : `@${raw}`;
-    return (
-      <span className={styles.link} title={raw}>
-        {visible}
-      </span>
-    );
   };
 
   const handleLogout = async () => {
@@ -87,25 +68,18 @@ export default function Header({ authenticated, loginId, isPartner, isAdmin }: H
           <Link href="/products" className={styles.link} onClick={handleMenuClose}>
             NIGAJUN
           </Link>
-          {!authenticated ? (
-            <Link href="/login" className={styles.link} onClick={handleMenuClose}>
+          <Link href="/board" className={styles.link} onClick={handleMenuClose}>
+            게시판
+          </Link>
+          {!isLoggedIn ? (
+            <Link href={accountLink("/login", pathname)} className={styles.link} onClick={handleMenuClose}>
               Login
             </Link>
           ) : (
             <>
               <Link href="/mypage" className={styles.link} onClick={handleMenuClose}>
-                My Page
+                MyPage
               </Link>
-              {isAdmin ? (
-                <Link href="/admin" className={styles.link} onClick={handleMenuClose}>
-                  Admin
-                </Link>
-              ) : null}
-              {isPartner ? (
-                <Link href="/partner" className={styles.link} onClick={handleMenuClose}>
-                  Partner
-                </Link>
-              ) : null}
               <button
                 type="button"
                 className={styles.link}
@@ -124,7 +98,6 @@ export default function Header({ authenticated, loginId, isPartner, isAdmin }: H
               >
                 {isLoggingOut ? "로그아웃중" : "Logout"}
               </button>
-              {renderLoginId()}
             </>
           )}
         </div>

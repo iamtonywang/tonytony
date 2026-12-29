@@ -1,6 +1,7 @@
+import { canRead } from "@/app/admin/_server/adminRead";
 import 'server-only';
 
-import { getHeaderSession } from '@/components/sections/Header/_server/getHeaderSession';
+import { getMemberSession } from '@/lib/memberSession';
 import { getSupabaseServerReadonlyClient } from '@/lib/supabase/server-readonly';
 import type { ProductBoardItem, ProductSharedRow } from './types';
 
@@ -29,9 +30,9 @@ export async function getProductBoardBySlug(
   sharedProductRow?: ProductSharedRow | null,
 ): Promise<ProductBoardItem[]> {
   const supabase = await getSupabaseServerReadonlyClient();
-  const session = await getHeaderSession();
+  const session = await getMemberSession();
   const viewerUserId = session.userId;
-  const viewerIsAdmin = session.isAdmin;
+  const viewerIsAdmin = session.authenticated && (await canRead("privateBoard"));
 
   let productId: number | null = sharedProductRow?.id ?? null;
   if (productId === null) {
@@ -100,8 +101,11 @@ export async function getProductBoardBySlug(
     console.error(`getProductBoardBySlug reviews: ${revRes.error.message}`);
   }
 
-  const inquiries = Array.isArray(inqRes.data) ? inqRes.data : [];
-  const reviews = Array.isArray(revRes.data) ? revRes.data : [];
+  // Filter before building previews, answers or author lookup lists.
+  const isOwner = (id: unknown) => viewerUserId !== null && id === viewerUserId;
+  const inquiries = (inqRes.data ?? []).filter(row => viewerIsAdmin || isOwner(row.user_id));
+  const reviews = (revRes.data ?? []).filter(row =>
+    row.is_private === false || viewerIsAdmin || isOwner(row.user_id));
 
   const authorUserIds = Array.from(
     new Set<number>([

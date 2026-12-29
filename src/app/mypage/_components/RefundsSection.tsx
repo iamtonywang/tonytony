@@ -1,4 +1,5 @@
 "use client";
+import { statusText } from "@/components/Fulfillment";
 
 import { useEffect, useRef, useState } from "react";
 
@@ -47,7 +48,7 @@ export default function RefundsSection() {
 				}
 
 				setItems([]);
-				setErrorMessage(payload?.message ?? "환불 목록을 불러오지 못했습니다.");
+				setErrorMessage(response.status === 401 ? "다시 로그인해 주세요." : "환불 목록을 불러오지 못했습니다.");
 			} catch {
 				setItems([]);
 				setErrorMessage("환불 목록 요청 중 오류가 발생했습니다.");
@@ -93,15 +94,15 @@ export default function RefundsSection() {
 				{items.map((item, index) => (
 					<article key={`${item.orderNumber ?? "refund"}-${index}`} style={{ border: "1px solid #ddd", padding: 8 }}>
 						<p style={{ margin: "0 0 4px 0" }}>주문번호: {item.orderNumber ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>환불상태: {item.refundStatus ?? "-"}</p>
+						<p style={{ margin: "0 0 4px 0" }}>환불상태: {item.refundStatus ? statusText(item.refundStatus) : "해당 없음"}</p>
 						<p style={{ margin: "0 0 4px 0" }}>환불금액: {item.refundAmount ?? "-"}</p>
 						<p style={{ margin: "0 0 4px 0" }}>환불사유: {item.refundReason ?? "-"}</p>
 						<p style={{ margin: "0 0 4px 0" }}>요청시각: {item.requestedAt ?? "-"}</p>
 						<p style={{ margin: "0 0 4px 0" }}>승인시각: {item.approvedAt ?? "-"}</p>
 						<p style={{ margin: "0 0 4px 0" }}>거절시각: {item.rejectedAt ?? "-"}</p>
 						<p style={{ margin: "0 0 4px 0" }}>완료시각: {item.completedAt ?? "-"}</p>
-						<p style={{ margin: "0 0 4px 0" }}>결제상태: {item.paymentStatus ?? "-"}</p>
-						<p style={{ margin: 0 }}>주문상태: {item.orderStatus ?? "-"}</p>
+						<p style={{ margin: "0 0 4px 0" }}>결제상태: {statusText(item.paymentStatus)}</p>
+						<p style={{ margin: 0 }}>주문상태: {statusText(item.orderStatus)}</p>
 					</article>
 				))}
 			</div>

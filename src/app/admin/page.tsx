@@ -1,9 +1,15 @@
+import { boardKinds } from "./_server/boardAccess";
+import { cash } from "./_server/cash";
+
 import type { CSSProperties } from "react";
+import { redirect } from "next/navigation";
+import { getAdminSession } from "./_server/getAdminSession";
 import Link from "next/link";
 
 import { getAdminDashboardSummary } from "./_server/getAdminDashboardSummary";
 
 export default async function Page() {
+	if (!(await getAdminSession()).isAdmin) redirect("/");
 	const summary = await getAdminDashboardSummary();
 
 	const moduleLinkStyle = {
@@ -74,24 +80,27 @@ export default async function Page() {
 					margin: "0 auto",
 				}}
 			>
-				<Link href="/admin/users" className="admin-module-link" style={moduleLinkStyle}>
-					users
+				{summary.users && (
+					<Link href="/admin/users" className="admin-module-link" style={moduleLinkStyle}> 회원 조회
+					</Link>
+				)}
+				{(await boardKinds()).length > 0 && <Link href="/admin/boards" className="admin-module-link" style={moduleLinkStyle}>통합 게시판</Link>}
+				<Link href="/admin/fulfillment" className="admin-module-link" style={moduleLinkStyle}>
+					배송 · 취소 · 반품
 				</Link>
 				<Link href="/admin/products" className="admin-module-link" style={moduleLinkStyle}>
 					products
 				</Link>
-				<Link href="/admin/orders" className="admin-module-link" style={moduleLinkStyle}>
-					orders
-				</Link>
-				<Link href="/admin/refunds" className="admin-module-link" style={moduleLinkStyle}>
-					refunds
-				</Link>
-				<Link href="/admin/partners" className="admin-module-link" style={moduleLinkStyle}>
-					partners
-				</Link>
-				<Link href="/admin/settlements" className="admin-module-link" style={moduleLinkStyle}>
-					settlements
-				</Link>
+				{(await cash({ operation: "access" })).state === "ok" &&
+					<Link href="/admin/cash" className="admin-module-link" style={moduleLinkStyle}>회사 입금 대조</Link>}
+				{summary.orders && (
+					<Link href="/admin/orders" className="admin-module-link" style={moduleLinkStyle}> 주문 조회
+					</Link>
+				)}
+				{summary.refunds && (
+					<Link href="/admin/refunds" className="admin-module-link" style={moduleLinkStyle}> 환불 조회
+					</Link>
+				)}
 			</div>
 
 			<div
@@ -107,44 +116,37 @@ export default async function Page() {
 					padding: "0 4px",
 				}}
 			>
-				<div style={statCardStyle}>
-					<strong style={statTitleStyle}>방문 통계</strong>
+				<div id="visits" style={statCardStyle}>
+					<strong style={statTitleStyle}>오늘의 고유 방문 식별자 (KST)</strong>
 					<div style={statPrimaryStyle}>{summary.visits.totalLabel}</div>
 					<div style={statSecondaryStyle}>{summary.visits.subLabel}</div>
+          <div style={statSecondaryStyle}>회원 계정과 비회원 브라우저를 각각 집계합니다.</div>
 				</div>
 
-				<div style={statCardStyle}>
-					<strong style={statTitleStyle}>회원가입 통계</strong>
-					<div style={statPrimaryStyle}>{summary.signups.totalUsers}</div>
-					<div style={statSecondaryStyle}>최근 7일 가입 {summary.signups.recent7Days}명</div>
-				</div>
-
-				<div style={statCardStyle}>
-					<strong style={statTitleStyle}>판매 요약</strong>
-					<div style={statPrimaryStyle}>{summary.sales.totalOrders}</div>
-					<div style={statSecondaryStyle}>결제 대기(pending) {summary.sales.pendingOrders}건</div>
-				</div>
-
-				<div style={statCardStyle}>
-					<strong style={statTitleStyle}>환불 요약</strong>
-					<div style={statPrimaryStyle}>{summary.refunds.pendingRefunds}</div>
-					<div style={statSecondaryStyle}>요청(requested) · 승인(approved) {summary.refunds.approvedRefunds}건</div>
-				</div>
-
-				<div style={statCardStyle}>
-					<strong style={statTitleStyle}>정산 요약</strong>
-					<div style={statPrimaryStyle}>{summary.settlements.requestedCount}</div>
-					<div style={statSecondaryStyle}>
-						접수 대기(pending) · 승인·지급 단계(approved) {summary.settlements.payableCount}건
-					</div>
-				</div>
-
-				<div style={statCardStyle}>
-					<strong style={statTitleStyle}>운영 경고/대기 건수</strong>
-					<div style={statPrimaryStyle}>{summary.alerts.totalPendingCount}</div>
-					<div style={statSecondaryStyle}>{summary.alerts.breakdownLabel}</div>
-				</div>
-			</div>
-		</div>
-	);
+				{summary.users && <div style={statCardStyle}>
+          <strong style={statTitleStyle}>회원가입 통계</strong>
+          <div style={statPrimaryStyle}>{summary.users.total}명</div>
+          <div style={statSecondaryStyle}>최근 7일 가입 {summary.users.recent}명</div>
+        </div>}
+        {summary.orders && <div style={statCardStyle}>
+          <strong style={statTitleStyle}>주문 요약</strong>
+          <div style={statPrimaryStyle}>{summary.orders.total}건</div>
+          <div style={statSecondaryStyle}>결제 대기 {summary.orders.pending}건</div>
+        </div>}
+        {summary.refunds && <div style={statCardStyle}>
+          <strong style={statTitleStyle}>환불 요약</strong>
+          <div style={statPrimaryStyle}>{summary.refunds.total}건</div>
+          <div style={statSecondaryStyle}>요청 {summary.refunds.pending}건 · 승인 {summary.refunds.approved}건</div>
+        </div>}
+        {summary.alerts && <div style={statCardStyle}>
+          <strong style={statTitleStyle}>처리 대기</strong>
+          <div style={statPrimaryStyle}>{summary.alerts.totalPendingCount}건</div>
+          <div style={statSecondaryStyle}>{summary.alerts.breakdownLabel}</div>
+        </div>}
+        <p>권한이 있는 업무의 통계와 조회 메뉴만 표시합니다.</p>
+        {[summary.users, summary.orders, summary.refunds].includes(undefined) &&
+          <p role="alert">일부 통계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
+      </div>
+    </div>
+  );
 }
