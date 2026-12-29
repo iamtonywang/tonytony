@@ -112,6 +112,16 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 			{ status: 503, headers: { "Cache-Control": "no-store" } });
 	}
 
+	if (config.catalogOnly) {
+		if (!["GET", "HEAD"].includes(request.method) ||
+			!/^\/(?:products(?:\/[a-z0-9-]+)?|purchase\/[a-z0-9-]+|privacy|terms|why|ourwork)?\/?$/.test(pathname)) {
+			return NextResponse.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
+		}
+		const response = NextResponse.next();
+		response.headers.set("X-Robots-Tag", "noindex, nofollow");
+		return response;
+	}
+
 	if (shouldBypassProxyProcessing(pathname)) {
 		return NextResponse.next({ request });
 	}

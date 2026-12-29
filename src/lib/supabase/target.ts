@@ -15,9 +15,16 @@ export function databaseTarget() {
     const serviceRoleKey = env.PREVIEW_SUPABASE_SERVICE_ROLE_KEY;
     if (stage !== "preview" || (target !== undefined && target !== "preview") ||
         !ref || !/^[a-z]{20}$/.test(ref) || ref === productionRef ||
-        url !== projectUrl(ref) || !anonKey?.trim() || !serviceRoleKey?.trim() ||
+        url !== projectUrl(ref) || !anonKey?.trim() ||
         anonKey === serviceRoleKey || env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
         env.TOSS_LIVE_ENABLED === "true" || env.TOSS_REFUNDS_ENABLED === "true") return null;
+    // A separate public-only catalogue needs no administrative credential.
+    if (env.PREVIEW_CATALOG_ONLY === "true") {
+      if (serviceRoleKey || !anonKey.startsWith("sb_publishable_") ||
+          anonKey !== env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return null;
+      return { url, anonKey, serviceRoleKey: undefined, catalogOnly: true };
+    }
+    if (!serviceRoleKey?.trim()) return null;
     return { url, anonKey, serviceRoleKey };
   }
   if (production && url !== projectUrl(productionRef)) return null;
