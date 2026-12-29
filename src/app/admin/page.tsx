@@ -88,6 +88,7 @@ export default async function Page() {
 				<Link href="/admin/fulfillment" className="admin-module-link" style={moduleLinkStyle}>
 					배송 · 취소 · 반품
 				</Link>
+				<Link href="/admin/access" className="admin-module-link" style={moduleLinkStyle}>업무 권한</Link>
 				<Link href="/admin/products" className="admin-module-link" style={moduleLinkStyle}>
 					products
 				</Link>

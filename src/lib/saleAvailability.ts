@@ -11,6 +11,7 @@ export async function saleAvailability() {
   try {
     const env = process.env;
     if (env.VERCEL_ENV !== "production" || env.TOSS_LIVE_ENABLED !== "true" ||
+        env.TOSS_REFUNDS_ENABLED !== "true" || env.TOSS_VERIFIED_MID !== env.TOSS_MID ||
         !env.TOSS_CLIENT_KEY?.startsWith("live_ck_") || !env.TOSS_SECRET_KEY?.startsWith("live_sk_") ||
         !env.TOSS_MID?.trim() || (await headers()).get("host") !== "www.iamtonywang.com") return eligible;
     const { data, error } = await getSupabaseAdminClient().rpc("direct_catalog_v1");

@@ -25,7 +25,7 @@ export default async function ProductsPage() {
   );
 
   const filteredAndSorted = products
-    .filter((p) => !!p.slug && orderMap.has(p.slug!))
+    .filter((p) => !!p.slug && (orderMap.has(p.slug) || /^item-[a-z0-9][a-z0-9-]{0,47}$/.test(p.slug)))
     .sort((a, b) => {
       const ia = a.slug ? orderMap.get(a.slug) ?? Number.MAX_SAFE_INTEGER : Number.MAX_SAFE_INTEGER;
       const ib = b.slug ? orderMap.get(b.slug) ?? Number.MAX_SAFE_INTEGER : Number.MAX_SAFE_INTEGER;

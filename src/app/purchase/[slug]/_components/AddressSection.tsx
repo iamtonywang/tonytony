@@ -108,7 +108,8 @@ export default function AddressSection({ zipcode, address1, address2, onChange, 
         <div className={styles.inlineFields}>
           <label className={styles.field}>
             Postal Code
-            <input value={zipcode} onChange={(e) => onChange("zipcode", e.target.value)} />
+            <input value={zipcode} inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{5}" maxLength={5}
+              onChange={(e) => onChange("zipcode", e.target.value)} />
           </label>
           <div className={styles.fieldButtonWrap}>
             <button type="button" className={styles.lookupButton} onClick={handlePostcodeLookup}>

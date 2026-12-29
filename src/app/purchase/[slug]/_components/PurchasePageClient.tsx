@@ -68,6 +68,10 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
   const confirmed = useRef<{ key: string; input: string } | null>(null);
   const [accepted, setAccepted] = useState<null | {
     discount: string; shipping: string; total: string; currency: string; revision: string;
+    terms?: {
+      shipping: number; freeAt: number; base: number; extra: number;
+      returnFee: number; exchangeFee: number; delivery: string; returns: string; returnAddress: string;
+    };
   }>(null);
   const [orderId, setOrderId] = useState("");
   const complete = Boolean(orderId);
@@ -218,6 +222,18 @@ export default function PurchasePageClient({ aggregateData, paymentReady }: Prop
         {accepted && !complete && (
           <section aria-live="polite" className={styles.section}>
             <p>주문 할인 {accepted.discount}원 · 배송비 {accepted.shipping}원</p>
+            {accepted.terms && (
+              <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.65, marginBlock: 12 }}>
+                <p>기본 배송비 {accepted.terms.base.toLocaleString("ko-KR")}원 · 지역 추가비 {accepted.terms.extra.toLocaleString("ko-KR")}원</p>
+                {accepted.terms.freeAt > 0 && (
+                  <p>할인 후 상품 금액이 {accepted.terms.freeAt.toLocaleString("ko-KR")}원 이상이면 기본 배송비가 면제됩니다. 지역 추가비는 별도입니다.</p>
+                )}
+                <p>{accepted.terms.delivery}</p>
+                <p>반품비 {accepted.terms.returnFee.toLocaleString("ko-KR")}원 · 교환비 {accepted.terms.exchangeFee.toLocaleString("ko-KR")}원</p>
+                <p>반품지 {accepted.terms.returnAddress}</p>
+                <p>{accepted.terms.returns}</p>
+              </div>
+            )}
             <strong>최종 결제 예정액 {accepted.total}원</strong>
             <button type="button" disabled={isSubmitting} onClick={() => setAccepted(null)}>내용 변경</button>
           </section>

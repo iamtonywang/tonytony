@@ -1,0 +1,38 @@
+export const skuPattern = /^(nigajun-(00|11|22|44|55|77|88|99)|item-[a-z0-9][a-z0-9-]{0,47})$/;
+export const imagePattern = /^\/(?!\/)[a-zA-Z0-9_/-]+\.(webp|png|jpg|jpeg|avif)$/;
+export const descriptions = {
+  package: "용량 및 포장 단위", maker: "제조업자", seller: "책임판매업자",
+  classification: "품목 및 기능성 심사·보고 여부", expiry: "사용기한 및 개봉 후 기간",
+  instructions: "사용 방법 및 주의사항", image: "상품 이미지 경로", source: "확인 자료와 기준일 (내부 전용)",
+  delivery: "출고 일정 및 배송 조건", returns: "교환·반품 기간과 비용 부담 기준", returnAddress: "회수지 주소",
+};
+export const charges = { shipping: "기본 배송비", freeAt: "무료배송 기준액", returnFee: "반품비", exchangeFee: "교환비" };
+export const checks: Record<string,string> = {
+  ...descriptions, fees: "배송·회수 요금 및 지역 설정", stock: "가용 재고", price: "유효한 원화 가격",
+  status: "판매 가능한 상품 상태", payment: "결제 및 환불 연동"
+};
+export type Terms = Record<string, string | number | Record<string, number>>;
+export function readTerms(form: FormData) {
+  const data: Terms = {};
+  for (const k of Object.keys(descriptions)) {
+    const value = String(form.get(k) ?? "").trim();
+    if (value) data[k] = value;
+  }
+  if (data.image && !imagePattern.test(String(data.image))) throw Error("이미지는 /로 시작하는 사이트 내 이미지 경로를 입력하세요.");
+  for (const k of Object.keys(charges)) {
+    const text = String(form.get(k) ?? "").trim();
+    if (!text) continue;
+    if (!/^(0|[1-9]\d{0,9})$/.test(text)) throw Error("금액은 원 단위 정수로 입력하세요.");
+    data[k] = Number(text);
+  }
+  const regions: Record<string,number> = {};
+  for (const row of String(form.get("regions") ?? "").split(/\r?\n/)) {
+    if (!row.trim()) continue;
+    const found = /^(\d{5})\s+(0|[1-9]\d{0,9})$/.exec(row.trim());
+    if (!found || Object.hasOwn(regions,found[1])) throw Error("지역별로 중복 없이 우편번호 5자리와 추가비를 공백으로 구분하세요.");
+    regions[found[1]] = Number(found[2]);
+  }
+  if (Object.keys(regions).length || form.has("noRegions")) data.regions = regions;
+  if (Object.keys(regions).length && form.has("noRegions")) throw Error("지역 추가비 없음 표시를 해제하세요.");
+  return data;
+}

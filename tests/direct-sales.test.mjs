@@ -121,6 +121,10 @@ test("order endpoint closes unconfigured sales and rejects cross-site writes wit
     TOSS_SECRET_KEY:"live_sk_fixture",TOSS_MID:"fixture"});
   assert.equal((await f.order({},host)).status,503);
   f.env.VERCEL_ENV="production";
+  assert.equal((await f.order({},host)).status,503);
+  Object.assign(f.env,{TOSS_REFUNDS_ENABLED:"true",TOSS_VERIFIED_MID:"changed"});
+  assert.equal((await f.order({},host)).status,503);
+  f.env.TOSS_VERIFIED_MID="fixture";
   assert.equal((await f.order({},"https://iamtonywang.com")).status,503);
   assert.deepEqual(f.writes,{});
   assert.equal((await f.order({},host)).status,200);
@@ -273,6 +277,26 @@ test("checkout rejects bad input before RPC", async () => {
     assert.equal((await f.order(input)).status, 400);
     assert.deepEqual(f.writes, {});
   }
+});
+test("checkout verifies base fee, threshold, surcharge and terms before accepting a quote", async () => {
+  const f = fixture();
+  const terms = { shipping: 500, freeAt: 2200, base: 0, extra: 300, returnFee: 100, exchangeFee: 200,
+    delivery: "fixture", returns: "fixture", returnAddress: "fixture" };
+  const quote = { currency: "KRW", revision: "v2", total: "2500", shipping: "300", discount: "200", terms };
+  const key = "22222222-2222-4222-8222-222222222222";
+  f.rows.response = { key, state: "quoted", ...quote };
+  assert.deepEqual((await (await f.order({})).json()).quote, quote);
+  for (const patch of [{ base: 500 }, { freeAt: 2201 }, { freeAt: 0 }, { extra: 0 }, { returnFee: -1 },
+    { delivery: " " }, { exchangeFee: 0.5 }, { returns: null }, { returnAddress: "" }, { unknown: 0 }]) {
+    assert.equal((await f.order({ action: "submit", accepted: { ...quote, terms: { ...terms, ...patch } } })).status, 400);
+  }
+  assert.equal((await f.order({ zipcode: "1234" })).status, 400);
+  assert.equal((await f.order({ zipcode: "1234A" })).status, 400);
+  f.rows.response = { key, state: "committed", orderNumber: "ORD-1700000000000-000001" };
+  assert.equal((await f.order({ action: "submit", accepted: quote })).status, 200);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.writes.rpc.p_body.accepted)), quote);
+  const below = { ...quote, shipping: "800", total: "3000", terms: { ...terms, freeAt: 2201, base: 500 } };
+  assert.equal((await f.order({ action: "submit", accepted: below })).status, 200);
 });
 test("invalid costs and missing RPC cannot produce receipts", async () => {
   const f = fixture();
@@ -660,6 +684,10 @@ test("sale availability requires the production host, payment configuration and 
   assert.equal((await list()).size,0);
   assert.equal(calls,0);
   host="www.iamtonywang.com";
+  assert.equal((await list()).size,0);
+  Object.assign(env,{TOSS_REFUNDS_ENABLED:"true",TOSS_VERIFIED_MID:"other"});
+  assert.equal((await list()).size,0);
+  env.TOSS_VERIFIED_MID="fixture";
   const sale=(await list()).get("item");
   const offer={slug:"item",productId:row.product_id,priceId:"12"};
   assert.ok(api.matchesSale(sale,offer));

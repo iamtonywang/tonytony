@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/app/admin/_server/getAdminSession";
 import Link from "next/link";
+import Operations from "./Operations";
 
 const PRODUCT_SLUGS = [
 	"nigajun-44",
@@ -19,7 +20,7 @@ export default async function Page() {
 		<div style={{ maxWidth: 1080, margin: "0 auto", textAlign: "center" }}>
 			<h1 style={{ margin: "12px 0 8px" }}>Product Management</h1>
 			<p style={{ color: "rgba(255,255,255,0.85)", marginBottom: 8 }}>
-				상품별 판매 조건 검토표를 작성할 수 있습니다. 운영 가격은 가격 담당자만 변경할 수 있습니다.
+				상품 정보와 입출고는 상품 담당자, 가격은 가격 담당자가 관리합니다.
 			</p>
 			<p style={{ color: "rgba(255,255,255,0.85)", marginBottom: 24 }}>
 				아래 링크에서 상품을 선택해 주세요.
@@ -45,11 +46,12 @@ export default async function Page() {
 							{slug}
 						</Link>
 						<p style={{ marginTop: 8, opacity: 0.8, fontSize: 14 }}>
-							가격 관리 및 판매 조건 검토
+							상품 · 가격 · 재고 관리
 						</p>
 					</div>
 				))}
 			</div>
+			<Operations />
 		</div>
 	);
 }

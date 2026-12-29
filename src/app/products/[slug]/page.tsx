@@ -1,5 +1,6 @@
 import ProductDetailView from "./ProductDetailView";
 import ProductViewRouter from "./ProductViewRouter";
+import ProductTerms, { publishedTerms } from "./ProductTerms";
 import { getPublicProductDetailBySlug } from "../_server/getPublicProductDetailBySlug";
 import { notFound } from "next/navigation";
 
@@ -19,9 +20,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     notFound();
   }
 
+  const terms = await publishedTerms(product);
+  const display = terms ? product : {...product, canBuy:false, finalPriceAmount:null};
   return (
     <ProductDetailView>
-      <ProductViewRouter slug={slug} product={product} />
+      {!slug.startsWith("item-") && <ProductViewRouter slug={slug} product={display} />}
+      <ProductTerms product={display} terms={terms} />
     </ProductDetailView>
   );
 }

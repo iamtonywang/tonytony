@@ -3,6 +3,7 @@ import "server-only";
 export function liveCardsEnabled(host: string | null) {
   const env = process.env;
   return host === "www.iamtonywang.com" && env.VERCEL_ENV === "production" &&
+    env.TOSS_REFUNDS_ENABLED === "true" && env.TOSS_VERIFIED_MID === env.TOSS_MID &&
     env.TOSS_LIVE_ENABLED === "true" && !!env.TOSS_CLIENT_KEY?.startsWith("live_ck_") &&
     !!env.TOSS_SECRET_KEY?.startsWith("live_sk_") && !!env.TOSS_MID?.trim();
 }
