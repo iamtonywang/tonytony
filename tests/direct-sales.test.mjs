@@ -754,7 +754,7 @@ function isolationFixture(overrides = {}) {
   const mocks = {
     "server-only": {}, "@supabase/ssr": {createServerClient:create},
     "@supabase/supabase-js": {createClient:create}, "next/headers":{cookies:async()=>({})},
-    "next/server": {NextResponse:Response}, "@/lib/metrics/kstDate":{},
+    "next/server": {NextResponse:class extends Response { static next() { return new Response(); } }}, "@/lib/metrics/kstDate":{},
   };
   const compile = path => {
     const js=ts.transpileModule(readFileSync("src/"+path+".ts","utf8"),{
@@ -789,7 +789,10 @@ test("public-only preview requires its own endpoint and never initializes admin 
   const {clients,calls,proxy,target}=isolationFixture(cfg);
   assert.equal(target.databaseTarget().catalogOnly,true);
   assert.throws(()=>clients[0]());
-  for(const [method,pathname] of [["POST","/products"],["GET","/api/orders"],["GET","/login"],["GET","/admin"]])
+  const preview=await proxy({method:"GET",nextUrl:{pathname:"/board"}});
+  assert.equal(preview.status,200);
+  assert.equal(preview.headers.get("X-Robots-Tag"),"noindex, nofollow");
+  for(const [method,pathname] of [["POST","/board"],["GET","/api/products/board"],["POST","/api/products/board"],["POST","/products"],["GET","/api/orders"],["GET","/login"],["GET","/admin"]])
     assert.equal((await proxy({method,nextUrl:{pathname}})).status,503);
   assert.deepEqual(calls,[]);
   for(const delta of [{PREVIEW_SUPABASE_SERVICE_ROLE_KEY:"wrong"},{NEXT_PUBLIC_SUPABASE_ANON_KEY:"wrong"},

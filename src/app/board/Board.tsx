@@ -26,7 +26,7 @@ const messages = {
   unknown: ["We couldn’t confirm your submission. Check the list before submitting again.", "등록 결과를 확인할 수 없습니다. 다시 보내기 전에 목록을 확인해 주세요."],
 } as const;
 
-export default function Board({ initial }: { initial: Kind }) {
+export default function Board({ initial, readOnlyPreview = false }: { initial: Kind; readOnlyPreview?: boolean }) {
   const ko = useLanguage() === "ko";
   const [active, setActive] = useState<Kind>(initial);
   const [visitedBoth, setVisitedBoth] = useState(false);
@@ -45,7 +45,14 @@ export default function Board({ initial }: { initial: Kind }) {
           {kind === "review" ? ko ? "구매 후기" : "Reviews" : ko ? "내 문의" : "My inquiries"}
         </button>)}
     </nav>
-    {(["review","inquiry"] as const).map(kind => (visitedBoth || kind === active) &&
+    {readOnlyPreview ? <section>
+      <div className={styles.tools}>
+        <button type="button" className={styles.write} disabled>
+          {active === "review" ? ko ? "구매 후기 작성" : "Write a review" : ko ? "비공개 문의 작성" : "Write a private inquiry"}
+        </button>
+      </div>
+      <p className={styles.empty}>{ko ? "미리보기에서는 실제 게시글 조회와 작성을 지원하지 않습니다." : "Read-only preview. Live posts and submissions are unavailable."}</p>
+    </section> : (["review","inquiry"] as const).map(kind => (visitedBoth || kind === active) &&
       <section key={kind} hidden={kind !== active}><List kind={kind} ko={ko} /></section>)}
   </div>;
 }

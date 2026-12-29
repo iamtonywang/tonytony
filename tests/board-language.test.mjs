@@ -34,6 +34,10 @@ test("English and Korean board notices explain buyer eligibility before loading 
   }).default;
   const render = (lang, initial) => renderToStaticMarkup(createElement(language.LanguageContext.Provider,
     { value:lang }, createElement(Board, { initial })));
+  const preview = renderToStaticMarkup(createElement(Board, { initial:"review", readOnlyPreview:true }));
+  assert.match(preview, /Read-only preview/);
+  assert.match(preview, /disabled=""[^>]*>Write a review/);
+  assert.doesNotMatch(preview, /<form|<textarea|href=/);
   const en = render("en", "review");
   const ko = render("ko", "inquiry");
   assert.match(en, /Only customers who purchased/);
