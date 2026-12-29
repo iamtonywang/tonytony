@@ -315,32 +315,6 @@ export default function Nigajun44View({ product }: Props) {
         {isInfoOpen && (
           <div className={styles.informationContent}>
             <div className={styles.infoBlock}>
-              <div className={styles.infoTitle}>사용방법 및 보관·규칙사항</div>
-              <div className={styles.infoText}>
-                필수 사용 사항
-                <br />
-                저녁 취침 전 사용
-              </div>
-            </div>
-
-            <div className={styles.infoBlock}>
-              <div className={styles.infoTitle}>절대 금지 사항</div>
-              <div className={styles.infoText}>타사 제품 혼용 금지</div>
-            </div>
-
-            <div className={styles.infoBlock}>
-              <div className={styles.infoTitle}>보관 사항</div>
-              <div className={styles.infoText}>97% 단백질 · 필수 냉장 보관</div>
-            </div>
-
-            <div className={styles.infoBlock}>
-              <div className={styles.infoTitle}>권장 사항</div>
-              <div className={styles.infoText}>
-                44일 Soft 메이크업 사용 차단용 화장품 사용 금지
-              </div>
-            </div>
-
-            <div className={styles.infoBlock}>
               <div className={styles.infoTitle}>사용 시 주의사항</div>
               <div className={styles.infoText}>
                 [사용할 때의 주의사항]
@@ -373,17 +347,9 @@ export default function Nigajun44View({ product }: Props) {
                 <br />
                 용량 50ML
                 <br />
-                제품주요사항 얼굴 피부용
-                <br />
-                사용기한과 개봉 후 사용기간은 판매 전 최종 제품 표시사항을 확인해 안내합니다.
-                <br />
-                사용 방법 아침·저녁 적당량을 얼굴 전체에 두텁게 흡수
-                <br />
-                제품 개발사 TONYWANG
+                사용 방법과 사용기한은 최종 제품 표시사항을 확인한 뒤 안내합니다.
                 <br />
                 제조업자 및 책임판매업자 정보는 판매 개시 전 제품 표시사항과 대조 후 안내합니다.
-                <br />
-                제조국 대한민국
                 <br />
                 기능성 화장품 심사·보고 여부는 확인 중입니다.
                 <br />

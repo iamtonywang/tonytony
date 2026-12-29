@@ -196,7 +196,7 @@ export default function Nigajun99View({ product }: Props) {
       />
 
       <div className={styles.jarCopy}>
-        <p className={styles.jarNotice}>It will be released soon</p>
+
         <p className={styles.jarBrand}>NIGAJUN 99</p>
         <p className={styles.jarSub}>Mixed Protein itchy skin care cream</p>
         <p className={styles.jarSub}>Proteo Phyto Complex</p>
@@ -237,9 +237,9 @@ export default function Nigajun99View({ product }: Props) {
 
         {isInfoOpen && (
           <div className={styles.informationContent}>
-            <p>제품 핵심 설명입니다.</p>
-            <p>사용 방법 및 특징을 간단히 설명합니다.</p>
-            <p>주의사항 또는 추가 정보가 들어갑니다.</p>
+            <p>NIGAJUN 99</p>
+            <p>용량과 사용 방법은 제품 표시사항을 확인한 뒤 안내합니다.</p>
+            <p><a href="/board">제품 문의</a> · <a href="/terms">배송 및 반품 안내</a></p>
           </div>
         )}
       </section>

@@ -181,7 +181,7 @@ export default function Nigajun11View({ product }: Props) {
         className={styles.purchaseSection}
         aria-label="Purchase"
       >
-        <p className={styles.releaseNotice}>It will be released soon</p>
+
         <p className={styles.brandTitle}>NIGAJUN 11</p>
         <p className={styles.sectionTitle}>Mixed Protein Soap</p>
         <p className={styles.bodyCopy}>Proteo Phyto Complex</p>
@@ -217,9 +217,9 @@ export default function Nigajun11View({ product }: Props) {
 
         {isInfoOpen && (
           <div className={styles.informationContent}>
-            <p>제품 핵심 설명입니다.</p>
-            <p>사용 방법 및 특징을 간단히 설명합니다.</p>
-            <p>주의사항 또는 추가 정보가 들어갑니다.</p>
+            <p>NIGAJUN 11</p>
+            <p>용량과 사용 방법은 제품 표시사항을 확인한 뒤 안내합니다.</p>
+            <p><a href="/board">제품 문의</a> · <a href="/terms">배송 및 반품 안내</a></p>
           </div>
         )}
       </section>

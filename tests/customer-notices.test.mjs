@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+import jsx from "react/jsx-runtime";
+import { renderToStaticMarkup } from "react-dom/server";
+
+function load(file, extra={}) {
+  const mocks = { "react/jsx-runtime":jsx, "next/link":"a", "../policy.module.css":{}, "./Footer.module.css":{}, ...extra };
+  const code = ts.transpileModule(readFileSync("src/"+file,"utf8"),{compilerOptions:{
+    module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022, jsx:ts.JsxEmit.ReactJSX, esModuleInterop:true
+  }}).outputText;
+  const exports = {};
+  vm.runInNewContext(code,{exports,require:name=>mocks[name]});
+  return exports;
+}
+const path = "components/sections/Footer/";
+const merchant = load(path+"merchant.ts");
+function render(file) {
+  const page = load(file, {["@/"+path+"merchant"]:merchant, "./merchant":merchant});
+  return renderToStaticMarkup(jsx.jsx(page.default,{}));
+}
+test("public notices link to a real withdrawal section and private inbox",()=>{
+  const footer=render(path+"Footer.tsx");
+  const terms=render("app/terms/page.tsx");
+  assert.match(footer,/href="\/terms#returns"/);
+  assert.match(footer,/href="\/privacy"/);
+  assert.match(terms,/id="returns"/);
+  assert.match(terms,/href="\/board\?tab=inquiry"/);
+  assert.match(terms,/3영업일/);
+  assert.match(terms,/7일/);
+  assert.ok(footer.includes(merchant.merchant.businessNumber));
+  assert.ok(footer.includes(merchant.merchant.salesRegistration));
+  assert.ok(terms.includes(merchant.merchant.support));
+});
+test("registered business address is distinct from return instructions",()=>{
+  const footer=render(path+"Footer.tsx");
+  assert.ok(footer.includes("(주)토니왕") && footer.includes("윤세은"));
+  assert.ok(footer.includes("사업장 소재지 경상북도 경산시 삼성현로 738, 3층 302호(유곡동)"));
+  assert.ok(!footer.includes("반품지 "+merchant.merchant.businessAddress));
+});
+test("privacy notice matches visitor cookie duration and existing contact",()=>{
+  const policy=render("app/privacy/page.tsx");
+  const proxy=readFileSync("src/proxy.ts","utf8");
+  assert.match(proxy,/maxAge: 60 \* 60 \* 24 \* 400/);
+  assert.match(policy,/400일/);
+  assert.ok(policy.includes(merchant.merchant.privacyEmail));
+  assert.match(policy,/Supabase/);
+  assert.match(policy,/Vercel/);
+});
+test("order terms match the two-step purchase and recovery flow",()=>{
+  const terms=render("app/terms/page.tsx");
+  assert.match(terms,/판매 준비 중/);
+  assert.match(terms,/href="\/mypage\?tab=orders"/);
+  assert.match(terms,/결제 확인 중에는 다시 결제하지 마세요/);
+  assert.match(terms,/사업장 주소나 연구소로 임의 발송하지/);
+  assert.match(terms,/이전 주문/);
+  const checkout=readFileSync("src/app/purchase/[slug]/_components/PurchasePageClient.tsx","utf8");
+  assert.match(checkout,/주문 접수/);
+  assert.match(checkout,/최종 금액 확인/);
+});
+test("privacy separates the browser lifetime from server records and documents checkout processing",()=>{
+  const policy=render("app/privacy/page.tsx");
+  assert.match(policy,/tonytony_visitor_token/);
+  assert.match(policy,/세션 저장소/);
+  assert.match(policy,/내부 인증용 식별자/);
+  assert.match(policy,/다음 우편번호/);
+  assert.match(policy,/토스페이먼츠/);
+  assert.match(policy,/서버 보관기간은 확인 중/);
+  assert.ok(!policy.includes("example.com"));
+  for(const link of policy.matchAll(/href="#([^"]+)"/g)) assert.ok(policy.includes('id="'+link[1]+'"'));
+});

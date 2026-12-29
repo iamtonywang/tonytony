@@ -19,7 +19,7 @@ export default async function Page() {
 		<div style={{ maxWidth: 1080, margin: "0 auto", textAlign: "center" }}>
 			<h1 style={{ margin: "12px 0 8px" }}>Product Management</h1>
 			<p style={{ color: "rgba(255,255,255,0.85)", marginBottom: 8 }}>
-				등록된 상품의 운영 상세는 slug별 페이지에서 확인합니다.
+				상품별 판매 조건 검토표를 작성할 수 있습니다. 운영 가격은 가격 담당자만 변경할 수 있습니다.
 			</p>
 			<p style={{ color: "rgba(255,255,255,0.85)", marginBottom: 24 }}>
 				아래 링크에서 상품을 선택해 주세요.
@@ -45,7 +45,7 @@ export default async function Page() {
 							{slug}
 						</Link>
 						<p style={{ marginTop: 8, opacity: 0.8, fontSize: 14 }}>
-							운영 상세 보기
+							가격 관리 및 판매 조건 검토
 						</p>
 					</div>
 				))}

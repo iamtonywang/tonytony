@@ -2,10 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdminProductPriceBySlug } from "../_server/getAdminProductPriceBySlug";
 import PriceForm from "./PriceForm";
+import SalesWorksheet from "./SalesWorksheet";
+import { getAdminSession } from "@/app/admin/_server/getAdminSession";
 
 export default async function ProductPrice({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  if (!/^[a-z0-9-]{1,64}$/.test(slug)) notFound();
+  if (!/^nigajun-(00|11|22|44|55|77|88|99)$/.test(slug) || !(await getAdminSession()).isAdmin) notFound();
   const price = await getAdminProductPriceBySlug(slug);
   return (
     <main style={{ maxWidth: 540, margin: "32px auto", padding: 20 }}>
@@ -16,6 +18,7 @@ export default async function ProductPrice({ params }: { params: Promise<{ slug:
         <p>{price?.state === "selling" ? "판매 중인 상품은 판매를 중지한 뒤 가격을 변경할 수 있습니다." :
           price?.state === "denied" ? "가격 변경 담당자로 지정된 관리자만 사용할 수 있습니다." :
             "수정할 수 있는 현재 원화 가격을 확인하지 못했습니다."}</p>}
+      <SalesWorksheet slug={slug} />
     </main>
   );
 }
