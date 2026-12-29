@@ -26,6 +26,9 @@ for (const language of ["en", "ko"]) test("owner navigation and language control
     const markup = renderToStaticMarkup(React.createElement(exports.default, {isLoggedIn, isAdmin}));
     assert.equal(markup.includes('href="/admin"'), isLoggedIn && isAdmin);
     assert.equal(markup.includes(language === "en" ? "Admin dashboard" : "관리자 현황"), isLoggedIn && isAdmin);
+    const switches = markup.match(/<button[^>]*lang="(?:ko|en)"[^>]*>/g) ?? [];
+    assert.equal(switches.length, 2);
+    assert.ok(switches.every(tag => tag.includes('disabled=""')));
     const account = isLoggedIn ? "/mypage" : "/login";
     assert.ok(markup.indexOf('href="/products"') < markup.indexOf('href="/board"'));
     assert.ok(markup.indexOf('href="/board"') < markup.indexOf('href="' + account + '"'));

@@ -1,13 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { accountLink } from "@/lib/productReturn";
 import { useLanguage, setLanguage } from "@/lib/language";
 import styles from "./Header.module.css";
 
+// Server markup can be visible before React attaches the language handlers.
+const subscribe = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
 export default function Header({ isLoggedIn, isAdmin }: { isLoggedIn: boolean; isAdmin: boolean }) {
+  const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const ko = useLanguage() === "ko";
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -47,8 +53,8 @@ export default function Header({ isLoggedIn, isAdmin }: { isLoggedIn: boolean; i
             TONYWANG
           </Link>
           <div className={styles.languages} role="group" aria-label={ko ? "언어" : "Language"}>
-            <button type="button" lang="en" aria-pressed={!ko} onClick={() => setLanguage("en", () => router.refresh())}>EN</button>
-            <button type="button" lang="ko" aria-pressed={ko} onClick={() => setLanguage("ko", () => router.refresh())}>한국어</button>
+            <button type="button" lang="en" aria-pressed={!ko} disabled={!ready} onClick={() => setLanguage("en", () => router.refresh())}>EN</button>
+            <button type="button" lang="ko" aria-pressed={ko} disabled={!ready} onClick={() => setLanguage("ko", () => router.refresh())}>한국어</button>
           </div>
           <button
             type="button"
