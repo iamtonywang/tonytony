@@ -66,6 +66,7 @@ export default function Nigajun55View({ product }: Props) {
         <p className={styles.sectionTitle}>feminine cleanser</p>
         <p className={styles.bodyCopy}>Proteo Phyto Complex Science</p>
         <p className={styles.bodyCopy}>August 2026 TONY WANG</p>
+        <a className="catalog-jump" href="#purchase-info">판매 상태 및 상품 정보 ↓</a>
       </section>
 
       <SignatureLine />
@@ -151,7 +152,7 @@ export default function Nigajun55View({ product }: Props) {
 
       <SignatureLine />
 
-      <section className={styles.purchaseSection} aria-label="Purchase">
+      <section className={styles.purchaseSection} id="purchase-info" aria-label="구매 안내">
         <p className={styles.sectionTitle}>
           Pure Care. Natural Balance. Everyday Confidence.
         </p>
@@ -205,7 +206,7 @@ export default function Nigajun55View({ product }: Props) {
         {isInfoOpen && (
           <div className={styles.informationContent}>
             <p>NIGAJUN 55</p>
-            <p>용량과 사용 방법은 제품 표시사항을 확인한 뒤 안내합니다.</p>
+            <p>{product?.canBuy ? <a href="#product-terms"><u>제품 표시사항 및 배송·반품 정보 보기</u></a> : <>용량과 사용 방법은 제품 표시사항을 확인한 뒤 안내합니다.</>}</p>
             <p><a href="/board">제품 문의</a> · <a href="/terms">배송 및 반품 안내</a></p>
           </div>
         )}

@@ -12,7 +12,7 @@ export function complete(t?: Terms | null) {
 export default function TermsView({terms,name,children}:{terms:Terms; name:string; children?:ReactNode}) {
   const regions = Object.entries(terms.regions);
   const won=(n:unknown)=>Number(n).toLocaleString("ko-KR")+"원";
-  return <section style={{maxWidth:760,margin:"48px auto",padding:24,lineHeight:1.75,overflowWrap:"anywhere"}}>
+  return <section id="product-terms" style={{scrollMarginTop:120,maxWidth:760,margin:"48px auto",padding:24,lineHeight:1.75,overflowWrap:"anywhere"}}>
     <h2>{name}</h2>
     <Image unoptimized width={720} height={720} src={String(terms.image)} alt={name||""}
       style={{width:"100%",height:"auto",marginBlock:24}} />

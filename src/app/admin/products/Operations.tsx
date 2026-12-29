@@ -26,7 +26,7 @@ async function call(body: object) {
   return result.value as Model;
 }
 const reason = <label>작업 사유<input required name="memo" maxLength={300} pattern=".*\S.*" /></label>;
-const movements:Record<string,string>={in:"수동 입고",out:"수동 출고",order:"주문 차감",cancel:"취소 복구",restock:"반품 재입고",expiry:"결제 미완료 복구"};
+const movements:Record<string,string>={in:"수동 입고",out:"수동 출고",order:"주문 차감",x_ship:"교환 재발송 차감",cancel:"취소 복구",restock:"반품 재입고",expiry:"결제 미완료 복구"};
 export default function Operations({sku}: {sku:string}) {
   const router = useRouter();
   const [state,setState] = useState<Model>();

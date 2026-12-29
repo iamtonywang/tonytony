@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 
-const source = Object.fromEntries(["tossPayment", "fulfillment", "paymentRecovery"].map(name => [name,
+const source = Object.fromEntries(["tossPayment", "fulfillment", "withdrawCleanup", "paymentRecovery"].map(name => [name,
   ts.transpileModule(readFileSync("src/lib/" + name + ".ts", "utf8"), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText]));
@@ -20,8 +20,15 @@ const paid = { orderId: item.orderId, paymentKey: item.paymentKey, totalAmount: 
 function fixture() {
   const env = { VERCEL_ENV: "production", TOSS_LIVE_ENABLED: "true", TOSS_MID: "fixture",
     TOSS_SECRET_KEY: "live_sk_fixture", TOSS_WEBHOOK_SECURITY_KEY: security, CRON_SECRET: token };
-  const state = { env, jobs: [item], provider: paid, calls: [], requests: [] };
-  const db = { async rpc(name, params) {
+  const state = { env, jobs: [item], provider: paid, calls: [], requests: [], cleanup: [] };
+  const db = { auth: { admin: { async updateUserById(id, attrs) {
+    state.cleanup.push("rotate");
+    return { data: { user: { id, email: attrs.email } } };
+  } } }, async rpc(name, params) {
+    if (name === "cleanup_withdrawn_v1") {
+      state.cleanup.push(params.p_auth ? "ack" : "claim");
+      return { data: params.p_auth ? !state.ackError : state.queue || [] };
+    }
     state.calls.push({name, ...params});
     if (name==="flag_payment_check_v1") return {data:true};
     if (["locate","scan"].includes(params.p_action)) return {data:state.pages?.shift() ?? state.jobs};
@@ -64,6 +71,23 @@ test("webhook verifies fresh raw signature, scheduled scans require correct scop
   assert.equal((await f.send()).status,503);
   assert.equal((await f.scan()).status,503);
   assert.deepEqual(f.calls,[]);assert.deepEqual(f.requests,[]);
+  assert.deepEqual(f.cleanup,[]);
+});
+test("authenticated recovery retries pending withdrawals even before PG activation",async()=>{
+  const f=fixture();f.env.TOSS_LIVE_ENABLED="false";delete f.env.TOSS_SECRET_KEY;
+  f.queue=["22222222-2222-4222-8222-222222222222"];
+  assert.equal((await f.scan("invalid")).status,401);
+  assert.equal((await f.send()).status,503);
+  assert.deepEqual(f.cleanup,[]);
+  f.ackError=true;
+  assert.equal((await f.scan()).status,503);
+  f.ackError=false;
+  assert.equal((await f.scan()).status,200);
+  assert.deepEqual(f.cleanup,["claim","rotate","ack","claim","rotate","ack"]);
+  assert.deepEqual(f.calls,[]);assert.deepEqual(f.requests,[]);
+  f.queue=Array(5).fill(f.queue[0]);
+  assert.equal((await f.scan()).status,503);
+  assert.equal(f.cleanup.at(-1),"claim");
 });
 test("delayed event uses current provider truth and receipt owner, duplicates cannot authorize",async()=>{
   const f=fixture();

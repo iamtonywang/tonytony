@@ -170,6 +170,7 @@ export default function Nigajun44View({ product }: Props) {
         <p className={styles.sectionTitle}>NIGAJUN 44</p>
         <p className={styles.bodyCopy}>Proteo Phyto Complex</p>
         <p className={styles.bodyCopy}>Hybrid End Skincare</p>
+        <a className="catalog-jump" href="#purchase-info">판매 상태 및 상품 정보 ↓</a>
       </section>
 
       <SignatureLine />
@@ -281,7 +282,7 @@ export default function Nigajun44View({ product }: Props) {
 
       <SignatureLine />
 
-      <section className={styles.purchaseSection} aria-label="Purchase">
+      <section className={styles.purchaseSection} id="purchase-info" aria-label="구매 안내">
         <div className={styles.fourthProductCta}>
           <p className={styles.fourthProductPrice}>
             {product?.canBuy && typeof product.finalPriceAmount === "number"
@@ -343,7 +344,7 @@ export default function Nigajun44View({ product }: Props) {
             <div className={styles.infoBlock}>
               <div className={styles.infoTitle}>제품 전체 정보</div>
               <div className={styles.infoText}>
-                제품명 nigajun 44
+                {product?.canBuy ? <a href="#product-terms"><u>제품 표시사항 및 배송·반품 정보 보기</u></a> : <>제품명 nigajun 44
                 <br />
                 용량 50ML
                 <br />
@@ -355,7 +356,7 @@ export default function Nigajun44View({ product }: Props) {
                 <br />
                 소비자 상담실 070 4488 8800
                 <br />
-                품질보증기준 본 제품은 공정거래위원회 고시 소비자분쟁해결 기준에 의거 교환 또는 보상 받을 수 있습니다.
+                품질보증기준 본 제품은 공정거래위원회 고시 소비자분쟁해결 기준에 의거 교환 또는 보상 받을 수 있습니다.</>}
               </div>
             </div>
           </div>

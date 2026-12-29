@@ -15,6 +15,16 @@ function load(file,mocks) {
   return exports;
 }
 
+test("carrier links allow verified lookup forms only without forwarding a waybill",()=>{
+  const {carrierPage}=load("src/lib/carriers.ts",{});
+  for(const [input,domain] of [["CJ 대한통운","www.cjlogistics.com"],["한진택배","www.hanjin.com"],
+      ["우체국 택배","trace.epost.go.kr"],["일양로지스","www.ilyanglogis.com"]]) {
+    const link=new URL(carrierPage(input));
+    assert.equal(link.hostname,domain);assert.equal(link.protocol,"https:");
+  }
+  for(const value of [null,"","https://other.example","CJ대한통운 123456789","한진택배.example"]) assert.equal(carrierPage(value),undefined);
+});
+
 test("exchange inquiry binds identity, rejects invalid input and reports retries",async()=>{
   const calls=[];
   let signedIn=true;

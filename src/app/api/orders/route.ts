@@ -1,6 +1,6 @@
 import { getMemberSession } from "@/lib/memberSession";
 import { orderCreationEnabled } from "@/lib/checkoutAccess";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { cents, validId } from "@/lib/purchaseProduct";
 
 const failure = (status: number, message: string) => Response.json({ ok: false, message }, { status });
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
   // Only the authenticated transaction can determine the price, reserve stock or issue a receipt.
   // It must check prior keys before catalog changes. Never compensate with client-side deletes.
   try {
-    const db = await getSupabaseServerClient();
+    const db = getSupabaseAdminClient();
     const { data, error } = await db.rpc("direct_checkout_v1", {
       p_action: action, p_key: key, p_body: payload, p_member: String(member.userId),
     });

@@ -21,7 +21,9 @@ export const getAdminSession = cache(async (): Promise<AdminSession> => {
       .eq("user_id", userId)
       .maybeSingle();
     if (error || data?.admin_status !== "active" ||
-        !(["super_admin", "operator", "settlement_manager", "cs_manager"].includes(data.admin_role))) return denied;
+        data.admin_role !== "super_admin") return denied;
+    const owner = await db.rpc("is_shop_owner_v1");
+    if (owner.error || owner.data !== true) return denied;
     return { authenticated, loginId, isAdmin: true, adminRole: data.admin_role };
   } catch {
     return denied;

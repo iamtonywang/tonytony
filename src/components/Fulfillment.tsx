@@ -2,9 +2,13 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { carrierPage } from "@/lib/carriers";
 import styles from "./Fulfillment.module.css";
 
 const labels: Record<string, string> = {
+  x_collect:"교환 회수 접수", x_receive:"교환품 입고", x_inspect:"교환 검수 통과",
+  x_ship:"동일 상품 재발송", x_deliver:"교환품 배송 완료", x_reject:"교환 거절",
+  x_sendback:"교환 거절 및 원상품 반송", x_sentback:"원상품 반송 배송 완료",
   cancel: "결제 전 주문 취소", request: "출고 전 전액 취소 요청", return: "전체 반품 신청",
   prepare: "배송 준비", hold: "출고 보류", release: "보류 해제", ship: "택배사 인계", deliver: "배송 완료",
   accept_return: "반품 승인", collect: "회수 접수", receive: "반품 입고", inspect: "검수 기록",
@@ -29,6 +33,14 @@ type Snapshot = {
 };
 
 const guidance: Record<string,string> = {
+  x_collect:"교환 회수가 접수됐습니다. 회수 운송장을 확인하세요.",
+  x_receive:"교환품이 입고됐습니다. 검수 전입니다.",
+  x_inspect:"검수가 끝났습니다. 교환품 발송 전입니다.",
+  x_ship:"교환품이 발송됐습니다. 새 운송장을 확인하세요.",
+  x_deliver:"교환품 배송이 완료됐습니다.",
+  x_sendback:"교환이 거절되어 원상품을 반송했습니다. 반송 운송장을 확인하세요.",
+  x_sentback:"원상품 반송 배송이 완료됐습니다. 교환 거절 사유는 비공개 문의와 답변을 확인하세요.",
+  x_reject:"교환이 거절됐습니다. 비공개 문의와 답변을 확인하세요. 환불을 원하시면 별도로 반품을 신청하세요.",
   request:"출고 전 취소 요청을 확인하고 있습니다.",
   return:"반품 신청이 접수됐습니다. 회수 안내를 기다려 주세요.",
   accept_return:"반품이 승인됐습니다. 회수 접수 전입니다.",
@@ -79,12 +91,15 @@ function Exchange({detail,orderNumber,busy}: {detail:Snapshot; orderNumber:strin
 
 function Tracking({tracking,carrier,collection}:{tracking:string;carrier:string|null;collection:boolean}) {
   const [notice,notify]=useState("");
+  const page=carrierPage(carrier);
   return <div className={styles.tracking}>
     <span>{collection?"회수":"배송"} 운송장 · {carrier || "택배사 미등록"} · {tracking}</span>
     <button type="button" onClick={async()=>{
       try {await navigator.clipboard.writeText(tracking);notify("복사했습니다.");}
       catch {notify("번호를 길게 누르거나 선택해서 복사해 주세요.");}
     }}>번호 복사</button>
+    {page ? <a href={page} target="_blank" rel="noopener noreferrer" style={{textDecoration:"underline"}}>택배사 공식 조회 ↗</a>
+      : <small>택배사 공식 사이트에서 번호를 입력해 확인하세요.</small>}
     <small role="status">{notice}</small>
   </div>;
 }
@@ -119,7 +134,7 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
   const [notice, setNotice] = useState("");
   const lock = useRef(false);
   const submission = useRef({ input: "", key: "" });
-  const pickup = choice === "ship" || choice === "collect";
+  const pickup = ["ship","collect","x_ship","x_collect","x_sendback"].includes(choice);
   const pending = detail?.events.at(-1)?.action === "refund";
   const help = guidance[detail?.events.at(-1)?.action ?? ""];
   const title = (name: string) => name === "refund" && pending ? "결제사 결과 재조회" : labels[name] ?? name;
@@ -163,7 +178,7 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
       {detail.events.length > 0 && <ol>{detail.events.map((event, i) => <li key={i}>
         <time dateTime={event.at}>{new Date(event.at).toLocaleString("ko-KR")}</time>
         <strong>{event.action === "refund" ? "환불 결과 확인 중" : labels[event.action]}</strong>
-        {event.tracking && <Tracking carrier={event.carrier} tracking={event.tracking} collection={event.action==="collect"} />}
+        {event.tracking && <Tracking carrier={event.carrier} tracking={event.tracking} collection={event.action==="collect" || event.action==="x_collect"} />}
         {event.reason && <span>{event.reason}</span>}
       </li>)}</ol>}
       {pending && <p>전액 환불 결과를 확인하고 있습니다. 중복 요청하지 마세요.</p>}
@@ -173,6 +188,10 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
           {detail.actions.map(a => <option key={a} value={a}>{title(a)}</option>)}
         </select></label>
         {choice && <>
+          {choice==="x_receive" && <p>회수품은 판매 가능 재고에 자동으로 추가되지 않습니다.</p>}
+          {choice==="x_reject" && <p>회수 여부를 확인하고 고객에게 처리 방법을 안내하세요. 교환 거절만으로 재고나 환불 내역이 바뀌지 않습니다.</p>}
+          {choice==="x_ship" && <p>새 운송장으로 동일 상품 {detail.quantity}개를 발송하고 재고에서 차감합니다.</p>}
+          {choice==="x_sendback" && <p>회수한 원상품을 고객에게 반송합니다. 교환 거절 사유를 안내하고 새 반송 운송장을 입력하세요. 재고와 결제 금액은 유지됩니다.</p>}
           {pickup && <><label>택배사<input required maxLength={60} name="carrier" /></label>
             <label>운송장 번호<input required maxLength={100} name="tracking" /></label></>}
           {choice !== "refund" && <label>{admin ? "처리 근거 또는 검수 결과" : "요청 사유"}<textarea name="reason" maxLength={500} required /></label>}

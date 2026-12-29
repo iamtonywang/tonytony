@@ -4,6 +4,7 @@ import type { MyPageSummary } from "../types";
 import styles from "./MyPage.module.css";
 import formStyles from "./Profile.module.css";
 import DefaultAddress from "./DefaultAddress";
+import Withdraw from "./Withdraw";
 
 type Props = {
 	summary: MyPageSummary | null;
@@ -89,6 +90,7 @@ export default function ProfileSection({ summary }: Props) {
 					<button type="button" className={formStyles.edit} disabled={revision === saved}
 						onClick={() => { setEditing(revision); setError(""); setSaved(null); }}>회원정보 수정</button>
 				)}
+			{!open && revision && revision !== saved && <Withdraw key={revision} revision={revision} />}
 		</section>
 	);
 }

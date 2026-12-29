@@ -44,6 +44,7 @@ export default async function ProductsPage() {
         <p className={styles.brandIntroTitle}>DERMA PHYTON Global Institute</p>
         <p className={styles.brandIntroSubject}>Plant cell gene protein</p>
         <p className={styles.brandIntroMeta}>One day in August 2026 TONY WANG</p>
+        <a className="catalog-jump" href="#catalog-grid">상품 목록 바로 보기 ↓</a>
       </section>
 
       <SignatureLine />
@@ -70,7 +71,7 @@ export default async function ProductsPage() {
 
       <SignatureLine />
 
-      <section className={styles.productSelect} aria-label="NIGAJUN products">
+      <section className={styles.productSelect} id="catalog-grid" aria-label="NIGAJUN products">
         <h1 className={styles.productSelectTitle}>NIGAJUN</h1>
         <h2 className={styles.productSelectSubtitle}>I MADE IT FOR YOU.</h2>
 

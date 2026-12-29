@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { reconcileFullRefund } from "@/lib/fulfillment";
 import { matches, toss } from "@/lib/tossPayment";
+import { retryWithdrawals } from "@/lib/withdrawCleanup";
 
 type Job = {
   orderId: string; paymentKey: string; amount: number; member: string;
@@ -65,9 +66,19 @@ async function recover(job: Job, merchant: string, secret: string, rpc: Rpc) {
 export async function handleRecovery(req: Request, mode: "webhook" | "scan") {
   const env = process.env;
   const secret = env.TOSS_SECRET_KEY, merchant = env.TOSS_MID;
-  if (env.VERCEL_ENV !== "production" || env.TOSS_LIVE_ENABLED !== "true" ||
-      !secret?.startsWith("live_sk_") || !merchant?.trim() ||
+  if (env.VERCEL_ENV !== "production" ||
       new URL(req.url).origin !== "https://www.iamtonywang.com") return reply(503);
+  let cleaned = true;
+  if (mode === "scan") {
+    if (!env.CRON_SECRET || env.CRON_SECRET.trim().length < 32) return reply(503);
+    const token = Buffer.from(req.headers.get("authorization") ?? "");
+    const expected = Buffer.from("Bearer " + env.CRON_SECRET);
+    if (token.length !== expected.length || !timingSafeEqual(token, expected)) return reply(401);
+    cleaned = await retryWithdrawals();
+    if (!cleaned) console.error("[withdraw] scheduled cleanup incomplete");
+    if (env.TOSS_LIVE_ENABLED !== "true") return reply(cleaned ? 200 : 503, { cleaned });
+  }
+  if (env.TOSS_LIVE_ENABLED !== "true" || !secret?.startsWith("live_sk_") || !merchant?.trim()) return reply(503);
   let target: Target | undefined;
   if (mode === "webhook") {
     const key = env.TOSS_WEBHOOK_SECURITY_KEY;
@@ -82,11 +93,6 @@ export async function handleRecovery(req: Request, mode: "webhook" | "scan") {
       if (!validTarget(event.data)) return reply(400);
       target = event.data;
     } catch { return reply(400); }
-  } else {
-    if (!env.CRON_SECRET || env.CRON_SECRET.trim().length < 32) return reply(503);
-    const token = Buffer.from(req.headers.get("authorization") ?? "");
-    const expected = Buffer.from("Bearer " + env.CRON_SECRET);
-    if (token.length !== expected.length || !timingSafeEqual(token, expected)) return reply(401);
   }
   try {
     const db = getSupabaseAdminClient();
@@ -124,7 +130,7 @@ export async function handleRecovery(req: Request, mode: "webhook" | "scan") {
     const pending = checked - recovered;
     const summary = { checked, recovered, pending, backlog };
     if (pending || backlog) console.error("[payments] recovery needs attention", summary);
-    return reply(pending || backlog ? 503 : 200, target ? undefined : summary);
+    return reply(pending || backlog || !cleaned ? 503 : 200, target ? undefined : summary);
   } catch {
     console.error("[payments] recovery queue unavailable");
     return reply(503);

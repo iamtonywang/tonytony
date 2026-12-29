@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Image from "next/image";
 
 import SignatureLine from "@/components/sections/SignatureLine";
@@ -148,9 +149,7 @@ export default function HomePage() {
 
       <section className={styles.launch}>
         <h2 className={styles.productTitle}>NIGAJUN</h2>
-        <time className={styles.launchDate} dateTime="2026-08">
-          Launching August 2026
-        </time>
+        <Link className={`${styles.launchDate} catalog-home`} href="/products">상품 정보 보기</Link>
       </section>
 
       <SignatureLine />
@@ -161,7 +160,7 @@ export default function HomePage() {
           set out to achieve innovation and creation Area for achieving transformation as a mechanism the absolute realm that only a creator can do
         </p>
         <p className={styles.manifestoBridge}>TONY WANG AND NIGAJUN AND Start We&apos;re going on a long journey now</p>
-        <time className={styles.launchDate} dateTime="2026-08">
+        <time className={`${styles.launchDate} catalog-home`} dateTime="2026-08">
           August 2026 TONY WANG
         </time>
       </section>

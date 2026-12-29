@@ -65,7 +65,7 @@ export default function Header({ isLoggedIn }: { isLoggedIn: boolean }) {
           <Link href="/why" className={styles.link} onClick={handleMenuClose}>
             WHY?
           </Link>
-          <Link href="/products" className={styles.link} onClick={handleMenuClose}>
+          <Link href="/products" translate="no" className={styles.link} onClick={handleMenuClose}>
             NIGAJUN
           </Link>
           <Link href="/board" className={styles.link} onClick={handleMenuClose}>

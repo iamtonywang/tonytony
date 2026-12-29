@@ -12,7 +12,7 @@ function fixture(status = "active", admin = null, authFlags = {}) {
   const uid = status === "guest" ? null : { id: "fixture", ...authFlags };
   const rows = {
     users: [{ id: 7, auth_user_id: "fixture", login_id: "member", user_status: status }],
-    admins: admin ? [{ user_id: 7, admin_status: admin, admin_role: "operator" }] : [],
+    admins: admin ? [{ user_id: 7, admin_status: admin, admin_role: "super_admin" }] : [],
     products: [{ id: 8, slug: "item", product_name: "Item" }],
     user_profiles: [], public_board_users: [],
     orders: [], payments: [], order_items: [], refunds: [],
@@ -39,6 +39,7 @@ function fixture(status = "active", admin = null, authFlags = {}) {
         return rows.failure ? { error: { message: "sensitive" } } : { data: rows.boardCode ?? "ok" };
       }
       if (name === "direct_checkout_v1") {
+        assert.equal(args.p_member, "7");
         writes.rpc = args;
         if (rows.failure) return { error: { code: "PGRST202" } };
         if (rows.response) return { data: rows.response };
@@ -55,6 +56,7 @@ function fixture(status = "active", admin = null, authFlags = {}) {
           pending: rows[area].filter(r => r.order_status === "pending" || r.refund_status === "requested").length };
         return { data: { state: "ok", data } };
       }
+      if (name === "is_shop_owner_v1") return {data:rows.owner ?? true};
       assert.equal(name, "admin_dashboard_site_visit_stats");
       return { data: null };
     },
@@ -214,6 +216,11 @@ for (const [status, admin, allowed, visible] of [
     assert.equal((await requireActiveAdmin()).ok, false);
   });
 }
+test("unbound super admin has no store access", async () => {
+  const {load, rows} = fixture("active", "active");
+  rows.owner = false;
+  assert.equal((await load(adminPath+"getAdminSession").getAdminSession()).isAdmin, false);
+});
 test("U10 and dashboard totals", async () => {
   const { load, rows, reads } = fixture("active", "active");
   const { canWrite } = load(adminPath + "adminWrite");
@@ -260,7 +267,7 @@ for (const role of ["operator", "super_admin", "cs_manager", "settlement_manager
   test("unassigned sensitive reads denied to " + role, async () => {
     const { load, rows } = fixture("active", "active");
     rows.admins[0].admin_role = role;
-    assert.equal((await load(adminPath + "getAdminSession").getAdminSession()).isAdmin, true);
+    assert.equal((await load(adminPath + "getAdminSession").getAdminSession()).isAdmin, role === "super_admin");
     for (const path of ["users/list", "orders/list", "refunds/list", "products/inquiries", "products/reviews"]) {
       const response = await load("@/app/api/admin/" + path + "/route").GET({});
       assert.equal(response.status, 403, path);
@@ -275,7 +282,7 @@ for (const role of ["operator", "super_admin", "cs_manager", "settlement_manager
 }
 
 test("checkout rejects bad input before RPC", async () => {
-  for (const input of [{ quantity: 0 }, { quantity: 1.5 }, { quantity: 2147483648 }, { quantity: "1" },
+  for (const input of [{ p_member: "9" }, { userId: 9 }, { quantity: 0 }, { quantity: 1.5 }, { quantity: 2147483648 }, { quantity: "1" },
     { quantity: 2147483647 }, { unit: "0" }, { unit: "0.001" }, { unit: "1e3" }, { productId: 9007199254740992 },
     { productId: "9223372036854775808" }, { receiverEmail: "" }, { receiverPhone: "" }, { receiverName: "" }, { buyerEmail: "u_6162@example.com" }, { receiverEmail: "u_6162@example.com" }, { action: "submit" }, { key: "bad" },
     { agreeToTerms: false }, { action: "submit", accepted: { total: "1" } }]) {
@@ -524,7 +531,8 @@ test("fulfillment authenticates, never accepts client amounts, actors or provide
   assert.equal((await operations(false).post({ action: "view" })).status, 401);
   const { post, calls } = operations();
   for (const action of ["queue","manage","prepare","hold","release","ship","deliver","approve","reject",
-    "accept_return","collect","receive","inspect","refund","restock"]) {
+    "accept_return","collect","receive","inspect","refund","restock",
+    "x_collect","x_receive","x_inspect","x_ship","x_deliver","x_reject","x_sendback","x_sentback"]) {
     assert.equal((await post({ action })).status, 403);
   }
   for (const input of [{ action: "record" }, { action: "cancel", key: "" }, { action: "return", reason: " " },
@@ -541,6 +549,7 @@ test("refund disabled until live configuration, shipment needs waybill", async (
   assert.equal((await post({ action: "refund" })).status, 503);
   assert.equal((await post({ action: "ship" })).status, 400);
   assert.equal((await post({ action: "collect" })).status, 400);
+  for (const action of ["x_collect","x_ship","x_sendback"]) assert.equal((await post({ action })).status, 400);
   assert.equal(calls.length, 0);
   assert.equal((await post({ action: "ship", carrier: "test", tracking: "123" })).status, 200);
   assert.equal(calls[0].args.p_data.tracking, "123");
