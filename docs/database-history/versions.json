@@ -1,0 +1,38 @@
+[
+  {
+    "file": "20261229170100_limit_member_direct_access.sql",
+    "applied": "20261229102328"
+  },
+  {
+    "file": "20261229171912_admin_price_revision.sql",
+    "applied": "20261229102347"
+  },
+  {
+    "file": "20261229172800_board_moderation.sql",
+    "applied": "20261229102358"
+  },
+  {
+    "file": "20261229174300_scoped_admin_records.sql",
+    "applied": "20261229102406"
+  },
+  {
+    "file": "20261229175500_unique_visit_metrics.sql",
+    "applied": "20261229102416"
+  },
+  {
+    "file": "20261229180100_member_profile.sql",
+    "applied": "20261229102425"
+  },
+  {
+    "file": "20261229180200_payment_recovery.sql",
+    "applied": "20261229102434"
+  },
+  {
+    "file": "20261229180300_company_deposits.sql",
+    "applied": "20261229102444"
+  },
+  {
+    "file": "20261229180500_legacy_order_inquiry.sql",
+    "applied": "20261229102454"
+  }
+]
