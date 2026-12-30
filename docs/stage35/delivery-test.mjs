@@ -76,6 +76,8 @@ async function test() {
   const scheduler = fs.readFileSync(new URL('../stage32/scheduler.sql',import.meta.url),'utf8');
   const tickets = scheduler.slice(scheduler.indexOf('create table shop_alerts.wakeups'),scheduler.indexOf('create function shop_alerts.wake('));
   await sql('begin;'+migration+latest+tickets+'commit;');
+  const routing=fs.readFileSync(new URL('../stage50/order-channels.sql',import.meta.url),'utf8');
+  await sql('begin;'+routing+routing+'commit;');
   await left.query('set role service_role');
   await right.query('set role service_role');
   const pair=push.generateVAPIDKeys();
@@ -144,31 +146,38 @@ async function test() {
   await sql("begin; insert into public.orders values(99,'pending','pending'); rollback;");
   assert.equal(await count('shop_alerts.jobs'),0);
   await sql("insert into public.orders values(100,'pending','pending')");
-  assert.equal((await action('list')).pending,4);
+  assert.equal((await action('list')).pending,3);
   assert.equal((await work('due')).due,true);
   const ticket=crypto.randomBytes(32).toString('hex');
   await sql("insert into shop_alerts.wakeups(fingerprint,expires) values(sha256(convert_to($1,'UTF8')),now()+interval '90 seconds')",[ticket]);
   const deliver=()=>dispatch(new Request(site+'/api/alerts/dispatch',{method:'POST',headers:{'x-alert-ticket':ticket}}));
   assert.equal((await deliver()).status,204);
   assert.equal((await deliver()).status,403);
-  assert.equal(calls.length,4);
+  assert.equal(calls.length,3);
   for(const endpoint of endpoints){
     const {options}=calls.find(x=>x.url===endpoint);
     assert.equal(options.headers.get('content-encoding'),'aes128gcm');
     assert.match(options.headers.get('authorization'),/^vapid /i);
     assert.ok(options.body.length>100);
   }
-  const email=calls.find(x=>x.url==='https://api.resend.com/emails');
-  assert.deepEqual(JSON.parse(email.options.body).to,[env.ALERT_TO]);
+  assert.equal(calls.some(x=>x.url==='https://api.resend.com/emails'),false);
+  assert.equal(await count("shop_alerts.jobs where device=0"),0);
   const sms=calls.find(x=>x.url==='https://api.solapi.com/messages/v4/send-many/detail');
   assert.match(JSON.parse(sms.options.body).messages[0].text,/구매 요청/);
-  assert.equal(await count("shop_alerts.jobs where status='sent' and attempt=1"),4);
-  assert.equal(await count("shop_alerts.history where result='sent'"),4);
+  assert.equal(await count("shop_alerts.jobs where status='sent' and attempt=1"),3);
+  assert.equal(await count("shop_alerts.history where result='sent'"),3);
   const result=await action('list');
   assert.equal(result.pending+result.failed,0);
-  for(const channel of ['push','email','sms'])assert.equal(result.items[0][channel],'sent');
+  for(const channel of ['push','sms'])assert.equal(result.items[0][channel],'sent');
+  assert.equal(result.items[0].email,'off');
   assert.equal((await work('due')).due,false);
-  console.log('PASS synthetic order → trigger → 4 leases → mock providers (2 encrypted push, email, SMS) → history; rollback and ticket replay blocked');
+  console.log('PASS order: two encrypted pushes, one SMS, no email; rollback and replay blocked');
+  await sql("insert into public.payments values(100,100,'success'); update public.orders set order_status='cancelled' where id=100");
+  await action('test',{channel:'email'});
+  for(const kind of ['payment_success','cancelled','test']){
+    assert.equal(await count("shop_alerts.jobs j join shop_alerts.inbox i on i.id=j.notice where j.device=0 and i.kind='"+kind+"'"),1);
+  }
+  console.log('PASS payment, cancellation and manual test email unaffected');
 }
 test().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
   await Promise.all(clients.map(c=>c.end()));

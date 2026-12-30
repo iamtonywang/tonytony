@@ -11,12 +11,15 @@ function load(file, imports, env) {
   return out;
 }
 const site="https://www.iamtonywang.com";
-test("order push has exact plain text, distinct from unpaid email, test and payment",async()=>{
-  const sent=[];
-  const items=[["push","order"],["email","order"],["push","test"],["push","payment_success"]]
+test("order push keeps exact text, unexpected order email fails closed and other alerts remain eligible",async()=>{
+  const sent=[],finished=[];
+  const items=[["push","order"],["email","order"],["push","test"],["email","payment_success"],["email","test"]]
     .map(([channel,kind],i)=>({channel,kind,id:String(i+1),token:"lease"}));
-  const rpc=async(name,args)=>({data:name==="consume_alert_ticket_v1"?true:
-    args.p_action==="claim"?{ok:true,items}:{ok:true}});
+  const rpc=async(name,args)=>{
+    if(args.p_action==="finish")finished.push(args.p_data);
+    return {data:name==="consume_alert_ticket_v1"?true:
+      args.p_action==="claim"?{ok:true,items}:{ok:true}};
+  };
   const {dispatch}=load("lib/dispatchAlerts",{
     "@/lib/alerts":load("lib/alerts",{},{}),
     "@/lib/supabase/admin":{getSupabaseAdminClient:()=>({rpc})},
@@ -28,10 +31,12 @@ test("order push has exact plain text, distinct from unpaid email, test and paym
   assert.equal(sent[0].body,"새로운 주문이 접수되었습니다");
   assert.equal(sent[0].test,false);
   assert.equal(sent[0].urgent,true);
-  assert.match(sent[1].title,/결제 확인 전/);
-  assert.match(sent[2].body,/실제 주문이 아닙니다/);
-  assert.equal(sent[2].test,true);
-  assert.match(sent[3].title,/결제 완료/);
+  assert.deepEqual(sent.map(x=>x.id),["1","3","4","5"]);
+  assert.equal(finished.find(x=>x.id==="2").result,"failed");
+  assert.match(sent[1].body,/실제 주문이 아닙니다/);
+  assert.equal(sent[1].test,true);
+  assert.match(sent[2].title,/결제 완료/);
+  assert.equal(sent[3].test,true);
 });
 test("dispatch requires production and an unused ticket, binds job leases, separates failures",async()=>{
   const env={VERCEL_ENV:"preview"},finished=[];
@@ -41,7 +46,7 @@ test("dispatch requires production and an unused ticket, binds job leases, separ
     assert.equal(name,"alert_worker_v1");
     if(args.p_action==="claim"){
       claimed++;
-      return {data:{ok:true,items:["1","2","3"].map(id=>({kind:"order",id,token:"lease"+id,channel:"email"}))}};
+      return {data:{ok:true,items:["1","2","3"].map(id=>({kind:"payment_success",id,token:"lease"+id,channel:"email"}))}};
     }
     finished.push(args.p_data);return {data:{ok:true}};
   };

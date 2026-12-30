@@ -40,6 +40,7 @@ export async function dispatch(request: Request) {
       const d=job.device;
       const result=job.channel==="sms"
         ? await deliverSms(job)
+        : job.channel==="email"&&job.kind==="order" ? "failed"
         : Object.hasOwn(events,job.kind) ? await sendAlert({
         id:String(job.id),channel:job.channel,test:job.kind==="test",
         urgent:job.kind==="order",
