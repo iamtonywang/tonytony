@@ -106,9 +106,19 @@ test("signed encrypted push contains only the fixed alert fields", async () => {
   assert.equal(options.redirect, "error");
   assert.ok(options.signal instanceof AbortSignal);
   assert.equal(options.headers.get("Content-Encoding"), "aes128gcm");
+  assert.equal(options.headers.get("Urgency"), "normal");
+  assert.equal(options.headers.get("TTL"), "3600");
   assert.match(options.headers.get("Authorization"), /^vapid /);
   assert.equal(Buffer.from(options.body).includes(email.body), false);
   assert.deepEqual(f.messages, [{ title: email.title, body: email.body, id: email.id }]);
+});
+
+test("order and diagnostic pushes request prompt delivery",async()=>{
+  for(const extra of [{urgent:true},{test:true}]){
+    const f=fixture(env,201);
+    assert.equal(await f.sendAlert({...notification,...extra}),"sent");
+    assert.equal(f.calls[0].options.headers.get("Urgency"),"high");
+  }
 });
 
 test("Resend recipient, destination and idempotency remain fixed on retry", async () => {

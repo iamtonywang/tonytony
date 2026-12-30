@@ -6,6 +6,7 @@ type Subscription = { endpoint: string; keys: { auth: string; p256dh: string } }
 type Alert = {
   channel: "email" | "push";
   test?: boolean;
+  urgent?: boolean;
   subscription?: Subscription;
   id: string;
   title: string;
@@ -75,8 +76,9 @@ export const pushReady = () => !!vapid();
 export const emailReady = () => !!emailConfig();
 export const emailTestReady = () => !!emailConfig(true);
 
-// Independent capabilities for the two test events. No job or device ID in the receipt.
-const receiptLifetime = 600;
+// Allow for delayed deliveries and a short reporting window after the last delivery.
+const pushTTL = 3600;
+const receiptLifetime = pushTTL + 600;
 function signReceipt(value: string, secret: string) {
   return createHmac("sha256", secret).update("owner-push-test:v1:" + value).digest("hex");
 }
@@ -86,17 +88,17 @@ function testReceipts() {
   if (process.env.VERCEL_ENV !== "production" || !secret || secret.trim().length < 32) return;
   const nonce = randomBytes(16).toString("hex");
   const expires = Math.floor(Date.now() / 1000) + receiptLifetime;
-  const issue = (event: string) => {
+  const issue = (event: "received" | "shown" | "failed" | "clicked") => {
     const value = [event, nonce, expires].join(".");
     return value + "." + signReceipt(value, secret);
   };
-  return { shown: issue("shown"), clicked: issue("clicked") };
+  return { received: issue("received"), shown: issue("shown"), failed: issue("failed"), clicked: issue("clicked") };
 }
 
 export function verifyPushReceipt(ticket: string) {
   const secret = process.env.CRON_SECRET;
   if (process.env.VERCEL_ENV !== "production" || !secret || secret.trim().length < 32) return null;
-  const match = /^(shown|clicked)\.([a-f0-9]{32})\.(\d{10})\.([a-f0-9]{64})$/.exec(ticket);
+  const match = /^(received|shown|failed|clicked)\.([a-f0-9]{32})\.(\d{10})\.([a-f0-9]{64})$/.exec(ticket);
   if (!match) return null;
   const [, event, nonce, expires, signature] = match;
   const now = Math.floor(Date.now() / 1000);
@@ -112,6 +114,7 @@ export async function sendAlert(job: Alert): Promise<Result> {
       typeof body !== "string" || !body) return "failed";
   let endpoint: string;
   let headers: Headers;
+  let testNonce: string | undefined;
   let payload: BodyInit;
   if (channel === "email") {
     const sender = emailConfig(job.test===true);
@@ -130,8 +133,10 @@ export async function sendAlert(job: Alert): Promise<Result> {
     endpoint = subscription.endpoint;
     try {
       const receipts = job.test === true ? testReceipts() : undefined;
+      testNonce = receipts?.received.split(".")[1];
       const details = generateRequestDetails(subscription, JSON.stringify({ title, body, id, receipts }), {
-        vapidDetails, TTL: 3600, contentEncoding: "aes128gcm",
+        vapidDetails, TTL: pushTTL, contentEncoding: "aes128gcm",
+        urgency: job.urgent || job.test ? "high" : "normal",
       });
       headers = new Headers();
       for (const [name, value] of Object.entries(details.headers)) headers.set(name, String(value));
@@ -153,6 +158,7 @@ export async function sendAlert(job: Alert): Promise<Result> {
       if (res.status === 409) return result?.name === "concurrent_idempotent_requests" ? "retry" : "failed";
       return typeof result?.id === "string" && result.id ? "sent" : "retry";
     }
+    if (testNonce) console.info("[owner-push-test]", "provider", res.status, testNonce);
     await res.body?.cancel();
     if (res.ok) return "sent";
     if (channel === "push" && (res.status === 404 || res.status === 410)) return "gone";

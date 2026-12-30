@@ -35,7 +35,10 @@ export async function dispatch(request: Request) {
         ? await deliverSms(job)
         : Object.hasOwn(events,job.kind) ? await sendAlert({
         id:String(job.id),channel:job.channel,test:job.kind==="test",
-        title:"TONYWANG · "+events[job.kind][1],
+        urgent:job.kind==="order",
+        title:job.channel==="push"&&job.kind==="test"
+          ? "TONYWANG · 푸시 수신 시험 · 실제 주문 아님"
+          : "TONYWANG · "+events[job.kind][1],
         body:"관리자 알림센터에서 확인하세요. "+events[job.kind][0],
         subscription:d?{endpoint:d.endpoint,keys:{auth:d.auth,p256dh:d.p256dh}}:undefined
       }) : "failed";
