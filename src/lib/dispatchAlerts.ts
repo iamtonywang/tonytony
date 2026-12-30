@@ -22,9 +22,9 @@ export async function dispatch(request: Request) {
     const outcomes=await Promise.allSettled(jobs.map(async job=>{
       const d=job.device;
       const result=job.channel==="sms"
-        ? (job.kind==="order"||job.kind==="test" ? await sendSms(job.kind==="test") : "failed")
+        ? (job.kind==="order"||job.kind==="test" ? await sendSms(job.kind==="test",String(job.id)) : "failed")
         : Object.hasOwn(events,job.kind) ? await sendAlert({
-        id:String(job.id),channel:job.channel,
+        id:String(job.id),channel:job.channel,test:job.kind==="test",
         title:"TONYWANG · "+events[job.kind][1],
         body:"관리자 알림센터에서 확인하세요. "+events[job.kind][0],
         subscription:d?{endpoint:d.endpoint,keys:{auth:d.auth,p256dh:d.p256dh}}:undefined

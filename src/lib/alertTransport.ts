@@ -5,6 +5,7 @@ import { generateRequestDetails } from "web-push";
 type Subscription = { endpoint: string; keys: { auth: string; p256dh: string } };
 type Alert = {
   channel: "email" | "push";
+  test?: boolean;
   subscription?: Subscription;
   id: string;
   title: string;
@@ -53,17 +54,22 @@ function vapid() {
   }
 }
 
-function emailConfig() {
-  const { RESEND_API_KEY: key, ALERT_FROM: from, ALERT_TO: to } = process.env;
+function emailConfig(test=false) {
+  const { RESEND_API_KEY: key, ALERT_FROM, ALERT_TO: to } = process.env;
+  // Only the synthetic test job may use the provider's self-test sender.
+  const from=ALERT_FROM || (test && to===pushContact ? "onboarding@resend.dev" : undefined);
   if (!to || to.length > 254 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(to)) return null;
   if (!key || !/^re_[A-Za-z0-9_-]+$/.test(key) || !from || from.length > 320 ||
       /[\r\n]/.test(from)) return null;
   const address = from.match(/^[^<>]+<([^<>]+)>$/)?.[1] ?? from;
+  if (/@(?:[^@]+\.)?resend\.dev$/i.test(address) &&
+      (!test || address!=="onboarding@resend.dev" || to!==pushContact)) return null;
   return /^[^\s<>,@]+@[^\s<>,@]+\.[^\s<>,@]+$/.test(address) ? { key, from, to } : null;
 }
 
 export const pushReady = () => !!vapid();
 export const emailReady = () => !!emailConfig();
+export const emailTestReady = () => !!emailConfig(true);
 
 export async function sendAlert(job: Alert): Promise<Result> {
   const { id, title, body, channel, subscription } = job;
@@ -74,7 +80,7 @@ export async function sendAlert(job: Alert): Promise<Result> {
   let headers: Headers;
   let payload: BodyInit;
   if (channel === "email") {
-    const sender = emailConfig();
+    const sender = emailConfig(job.test===true);
     if (!sender) return "unconfigured";
     endpoint = "https://api.resend.com/emails";
     headers = new Headers({

@@ -1,6 +1,6 @@
 import { getAdminSession } from "@/app/admin/_server/getAdminSession";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import { validSubscription, pushReady, emailReady } from "@/lib/alertTransport";
+import { validSubscription, pushReady, emailReady, emailTestReady } from "@/lib/alertTransport";
 import { smsReady } from "@/lib/alertSms";
 
 const reply = (status:number, data: object = {ok:false}) =>
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
       data={endpoint:sub.endpoint,auth:sub.keys.auth,p256dh:sub.keys.p256dh};break;
     }
     case "test":
-      if (!(body.channel==="email" && emailReady() || body.channel==="push" && pushReady() ||
+      if (!(body.channel==="email" && emailTestReady() || body.channel==="push" && pushReady() ||
             body.channel==="sms" && smsReady())) return reply(400);
       data={channel:body.channel};break;
     case "settings": {
@@ -63,6 +63,6 @@ export async function POST(req: Request) {
     const {items,unread,more,settings,devices,pending,failed}=result;
     return reply(200,{ok:true,items,unread,more,settings,pending,failed,
       devices:devices.map(({id,time}:{id:string;time:string})=>({id,time})),
-      key:pushReady()?process.env.VAPID_PUBLIC_KEY:null,emailReady:emailReady(),smsReady:smsReady()});
+      key:pushReady()?process.env.VAPID_PUBLIC_KEY:null,emailReady:emailReady(),emailTestReady:emailTestReady(),smsReady:smsReady()});
   } catch { return reply(503); }
 }

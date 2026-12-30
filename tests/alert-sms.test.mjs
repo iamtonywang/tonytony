@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import * as crypto from "node:crypto";
 import vm from "node:vm";
 import ts from "typescript";
+import { DatabaseSync } from "node:sqlite";
+import { createRelay, initialize } from "../docs/stage34/relay.mjs";
 
 const source = ts.transpileModule(readFileSync("src/lib/alertSms.ts", "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -23,11 +25,77 @@ function fixture(config = {}, respond = () => Response.json(accepted)) {
     process: { env: { ...env, ...config } }, AbortSignal,
     fetch: async (url, options) => {
       calls.push({ url, options });
-      return respond();
+      return respond(options);
     },
   });
   return { ...exports, calls };
 }
+
+const relayConfig = {
+  VERCEL_ENV: "production", SMS_RELAY_URL: "https://sms.example.invalid/v1/sms",
+  SMS_RELAY_TOKEN: crypto.randomBytes(32).toString("hex"),
+};
+
+test("partial or unsafe relay setup cannot fall back to direct SMS", async () => {
+  for (const changes of [
+    { SMS_RELAY_TOKEN: undefined }, { SMS_RELAY_TOKEN: "weak" }, { VERCEL_ENV: "preview" },
+    { SMS_RELAY_URL: undefined }, { SMS_RELAY_URL: "http://sms.example.invalid/v1/sms" },
+    { SMS_RELAY_URL: "https://user@sms.example.invalid/v1/sms" },
+  ]) {
+    const f = fixture({ ...relayConfig, ...changes });
+    assert.equal(f.smsReady(), false);
+    assert.equal(await f.sendSms(false, "5"), "unconfigured");
+    assert.equal(f.calls.length, 0);
+  }
+  const f = fixture(relayConfig, () => Response.json({ accepted: false }));
+  assert.equal(await f.sendSms(false), "failed");
+  assert.equal(f.calls.length, 0);
+  assert.equal(await f.sendSms(false, "5"), "failed");
+  assert.equal(f.calls.length, 1);
+});
+
+test("relay receives only signed metadata, consumes each job before sending, and ignores replays", async t => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  initialize(db);
+  const calls = [];
+  const post = async (url, options) => {
+    calls.push({ url, options });
+    if (calls.length === 2) throw Error("lost acknowledgement");
+    return Response.json(accepted);
+  };
+  const config = { ...env, SMS_RELAY_TOKEN: relayConfig.SMS_RELAY_TOKEN };
+  const relay = createRelay(db, config, post);
+  const f = fixture({ ...Object.fromEntries(Object.keys(env).map(k => [k, undefined])), ...relayConfig },
+    async options => {
+      const status = await relay(Buffer.from(options.body), options.headers["X-SMS-Signature"]);
+      return Response.json({ accepted: status === 200 }, { status });
+    });
+  assert.equal(f.smsReady(), true);
+  assert.deepEqual(await Promise.all([f.sendSms(false, "71"), f.sendSms(false, "71")]), ["sent", "failed"]);
+  const { url, options } = f.calls[0];
+  assert.equal(url, relayConfig.SMS_RELAY_URL);
+  assert.equal(options.redirect, "error");
+  assert.deepEqual(Object.keys(options.headers).sort(), ["Content-Type", "X-SMS-Signature"]);
+  const payload = JSON.parse(options.body);
+  assert.deepEqual(payload, { jobId: "71", test: false, at: payload.at });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://api.solapi.com/messages/v4/send-many/detail");
+  assert.match(JSON.parse(calls[0].options.body).messages[0].text, /구매 요청/);
+  assert.equal(await f.sendSms(true, "72"), "failed");
+  const restarted = createRelay(db, config, post);
+  const signed = data => {
+    const body = JSON.stringify(data);
+    return restarted(body, crypto.createHmac("sha256", config.SMS_RELAY_TOKEN).update(body).digest("hex"));
+  };
+  assert.equal(await signed({ ...payload, jobId: "72" }), 409);
+  assert.equal(await signed({ ...payload, jobId: "73", test: true }), 409);
+  assert.equal(await signed({ ...payload, jobId: "73", to: "override" }), 400);
+  assert.equal(await signed({ ...payload, jobId: "73", at: 0 }), 403);
+  assert.equal(await restarted(options.body, "0".repeat(64)), 403);
+  assert.equal(calls.length, 2);
+  assert.match(JSON.parse(calls[1].options.body).messages[0].text, /테스트/);
+});
 
 test("SMS requires a single +82 mobile recipient and server credentials", async () => {
   for (const config of [

@@ -4,6 +4,13 @@ import { createHmac, randomBytes } from "node:crypto";
 const endpoint = "https://api.solapi.com/messages/v4/send-many/detail";
 
 function smsConfig() {
+  const { SMS_RELAY_URL: url, SMS_RELAY_TOKEN: token } = process.env;
+  if (url !== undefined || token !== undefined) {
+    if (process.env.VERCEL_ENV !== "production" ||
+        !url || url.length > 280 || !/^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\/v1\/sms$/.test(url) ||
+        !token || !/^[a-f0-9]{64}$/.test(token)) return null;
+    return { mode: "relay" as const, url, token };
+  }
   const {
     SOLAPI_API_KEY: key, SOLAPI_API_SECRET: secret, SOLAPI_SENDER: sender, ALERT_PHONE: phone,
   } = process.env;
@@ -11,7 +18,7 @@ function smsConfig() {
       !sender || !phone || !/^\+8210\d{8}$/.test(phone)) return null;
   const from = sender.replace(/^\+82(?=[1-9])/, "0");
   if (!/^(?:0\d{8,10}|1[568]\d{6})$/.test(from)) return null;
-  return { key, secret, from, to: phone.replace(/^\+82/, "0") };
+  return { mode: "direct" as const, key, secret, from, to: phone.replace(/^\+82/, "0") };
 }
 
 export function smsReady(): boolean {
@@ -20,10 +27,24 @@ export function smsReady(): boolean {
 
 // The caller must durably claim the event once. Never repeat an ambiguous paid request.
 // "sent" means accepted by SOLAPI, not confirmed handset delivery.
-export async function sendSms(test: boolean): Promise<"sent" | "failed" | "unconfigured"> {
+export async function sendSms(test: boolean, jobId?: string): Promise<"sent" | "failed" | "unconfigured"> {
   const config = smsConfig();
   if (!config) return "unconfigured";
   if (typeof test !== "boolean") return "failed";
+  if (config.mode === "relay") {
+    if (typeof jobId !== "string" || !/^[1-9]\d{0,18}$/.test(jobId)) return "failed";
+    try {
+      const body = JSON.stringify({jobId, test, at: Date.now()});
+      const signature = createHmac("sha256", config.token).update(body).digest("hex");
+      const response = await fetch(config.url, {
+        method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000),
+        headers: { "Content-Type": "application/json", "X-SMS-Signature": signature }, body,
+      });
+      return response.status === 200 && (await response.json())?.accepted === true ? "sent" : "failed";
+    } catch {
+      return "failed";
+    }
+  }
   const { key, secret, from, to } = config;
   const text = test ? "[토니왕] 문자 알림 테스트입니다. 실제 주문이 아닙니다."
     : "[토니왕] 새 구매 요청이 있습니다. 관리자에서 확인하세요.";

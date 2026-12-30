@@ -53,7 +53,7 @@ test("admin alert mutations use the session, reject other origins and unavailabl
       calls.push(a);return {data:{ok:true,devices:[{id:"9",time:"now",endpoint:"secret"}]}};
     }})},
     "@/lib/alertSms":{smsReady:()=>false},
-    "@/lib/alertTransport":{pushReady:()=>false,emailReady:()=>false}
+    "@/lib/alertTransport":{pushReady:()=>false,emailReady:()=>false,emailTestReady:()=>true}
   },{});
   const call=(body,origin=site)=>POST(new Request(site+"/api/admin/alerts",{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify(body)}));
   assert.equal((await call({action:"list"})).status,403);
@@ -69,6 +69,8 @@ test("admin alert mutations use the session, reject other origins and unavailabl
   assert.equal((await call({action:"settings",sms:false})).status,200);
   assert.deepEqual(calls.at(-1).p_data,{sms:false});
   assert.equal((await call({action:"settings",sms:true})).status,400);
+  assert.equal((await call({action:"test",channel:"email"})).status,200);
+  assert.deepEqual(calls.at(-1).p_data,{channel:"email"});
 });
 
 test("SMS is limited to orders and marked tests; provider failures are terminal",async()=>{

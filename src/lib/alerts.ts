@@ -23,5 +23,6 @@ export type Inbox = {
   unread:number; more:boolean; pending:number; failed:number;
   settings:{push:boolean;email:boolean;sms:boolean}; devices:{id:string;time:string}[];
   smsReady:boolean;
+  emailTestReady:boolean;
   key:string|null; emailReady:boolean;
 };

@@ -45,6 +45,19 @@ function fixture(config = env, status = 200, response = { id: "accepted" }) {
   return { ...exports, calls, messages };
 }
 
+test("provider onboarding only for a synthetic alert to the service owner",async()=>{
+  const config={...env,ALERT_TO:"heytonywang@gmail.com",ALERT_FROM:undefined};
+  const f=fixture(config);
+  assert.equal(f.emailReady(),false);
+  assert.equal(f.emailTestReady(),true);
+  assert.equal(fixture({...config,ALERT_FROM:"onboarding@resend.dev"}).emailReady(),false);
+  assert.equal(await f.sendAlert(email),"unconfigured");
+  assert.equal(await f.sendAlert({...email,test:true}),"sent");
+  assert.equal(f.calls.length,1);
+  assert.equal(JSON.parse(f.calls[0].options.body).from,"onboarding@resend.dev");
+  assert.equal(await fixture({...config,ALERT_TO:"other@example.invalid"}).sendAlert({...email,test:true}),"unconfigured");
+});
+
 test("missing or multiple recipients disable only email", async () => {
   for (const ALERT_TO of [undefined, "a@example.invalid,b@example.invalid", "a@example.invalid\r\nBcc: b@example.invalid"]) {
     const f = fixture({ ...env, ALERT_TO });
