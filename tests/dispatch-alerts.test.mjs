@@ -52,6 +52,7 @@ test("admin alert mutations use the session, reject other origins and unavailabl
     "@/lib/supabase/admin":{getSupabaseAdminClient:()=>({rpc:async(_,a)=>{
       calls.push(a);return {data:{ok:true,devices:[{id:"9",time:"now",endpoint:"secret"}]}};
     }})},
+    "@/lib/alertSms":{smsReady:()=>false},
     "@/lib/alertTransport":{pushReady:()=>false,emailReady:()=>false}
   },{});
   const call=(body,origin=site)=>POST(new Request(site+"/api/admin/alerts",{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify(body)}));
@@ -60,7 +61,30 @@ test("admin alert mutations use the session, reject other origins and unavailabl
   assert.equal((await call({action:"read",all:true},"https://example.com")).status,403);
   assert.equal((await call({action:"settings",push:false,email:true})).status,400);
   assert.equal((await call({action:"claim"})).status,400);
+  assert.equal((await call({action:"test",channel:"sms"})).status,400);
+  assert.equal((await call({action:"settings",push:false,email:false,sms:true})).status,400);
   const body=await (await call({action:"list",userId:1})).json();
   assert.deepEqual(body.devices,[{id:"9",time:"now"}]);
   assert.deepEqual(calls,[{p_actor:17,p_action:"list",p_data:{}}]);
+  assert.equal((await call({action:"settings",sms:false})).status,200);
+  assert.deepEqual(calls.at(-1).p_data,{sms:false});
+  assert.equal((await call({action:"settings",sms:true})).status,400);
+});
+
+test("SMS is limited to orders and marked tests; provider failures are terminal",async()=>{
+  const sent=[],results=[];
+  const rpc=async(name,args)=>{
+    if(name==="consume_alert_ticket_v1")return {data:true};
+    if(args.p_action==="claim")return {data:{ok:true,items:["order","payment_success","test"].map((kind,id)=>({id,kind,channel:"sms",token:"t"}))}};
+    results.push(args.p_data.result);return {data:{ok:true}};
+  };
+  const {dispatch}=load("lib/dispatchAlerts",{
+    "@/lib/alerts":load("lib/alerts",{},{}),
+    "@/lib/supabase/admin":{getSupabaseAdminClient:()=>({rpc})},
+    "@/lib/alertSms":{sendSms:async flag=>{sent.push(flag);return flag?"sent":"failed";}}
+  },{VERCEL_ENV:"production"});
+  const r=await dispatch(new Request(site,{method:"POST",headers:{"x-alert-ticket":"b".repeat(64)}}));
+  assert.equal(r.status,204);
+  assert.deepEqual(sent,[false,true]);
+  assert.deepEqual(results.sort(),["failed","failed","sent"]);
 });

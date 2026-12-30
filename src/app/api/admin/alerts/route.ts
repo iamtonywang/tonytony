@@ -1,6 +1,7 @@
 import { getAdminSession } from "@/app/admin/_server/getAdminSession";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { validSubscription, pushReady, emailReady } from "@/lib/alertTransport";
+import { smsReady } from "@/lib/alertSms";
 
 const reply = (status:number, data: object = {ok:false}) =>
   Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
@@ -37,22 +38,31 @@ export async function POST(req: Request) {
       if (!pushReady() || !validSubscription(sub)) return reply(400);
       data={endpoint:sub.endpoint,auth:sub.keys.auth,p256dh:sub.keys.p256dh};break;
     }
-    case "settings":
-      if (typeof body.email!=="boolean" || typeof body.push!=="boolean" ||
-          (body.email&&!emailReady()) || (body.push&&!pushReady())) return reply(400);
-      data={push:body.push,email:body.email};break;
+    case "test":
+      if (!(body.channel==="email" && emailReady() || body.channel==="push" && pushReady() ||
+            body.channel==="sms" && smsReady())) return reply(400);
+      data={channel:body.channel};break;
+    case "settings": {
+      const keys=["email","sms","push"].filter(k=>Object.hasOwn(body,k));
+      const channel=keys[0];
+      if(keys.length!==1||typeof body[channel]!=="boolean")return reply(400);
+      if(body[channel] && !(channel==="email"?emailReady():channel==="sms"?smsReady():pushReady()))return reply(400);
+      data={[channel]:body[channel]};break;
+    }
     default:return reply(400);
   }
   try {
     const db=getSupabaseAdminClient();
     const {data:result,error}=await db.rpc("alert_admin_v1",{p_actor:owner.userId,p_action:action,p_data:data});
     if(error || !result) return reply(503);
+    if(!result.ok && result.code==="rate_limited")return reply(429);
+    if(!result.ok && result.code==="disabled")return reply(409);
     if(!result.ok) return reply(result.code==="denied"?403:result.code==="missing"?404:result.code==="invalid"?400:503);
     if(action==="count") return reply(200,{ok:true,unread:result.unread});
     if(action!=="list") return reply(200,{ok:true,id:result.id});
     const {items,unread,more,settings,devices,pending,failed}=result;
     return reply(200,{ok:true,items,unread,more,settings,pending,failed,
       devices:devices.map(({id,time}:{id:string;time:string})=>({id,time})),
-      key:pushReady()?process.env.VAPID_PUBLIC_KEY:null,emailReady:emailReady()});
+      key:pushReady()?process.env.VAPID_PUBLIC_KEY:null,emailReady:emailReady(),smsReady:smsReady()});
   } catch { return reply(503); }
 }

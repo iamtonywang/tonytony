@@ -1,9 +1,10 @@
 import "server-only";
 import {events,type Kind} from "@/lib/alerts";
 import {sendAlert} from "@/lib/alertTransport";
+import {sendSms} from "@/lib/alertSms";
 import {getSupabaseAdminClient} from "@/lib/supabase/admin";
 
-type Job={id:string;token:string;kind:Kind;channel:"email"|"push";device?:{endpoint:string;auth:string;p256dh:string}};
+type Job={id:string;token:string;kind:Kind;channel:"email"|"push"|"sms";device?:{endpoint:string;auth:string;p256dh:string}};
 export async function dispatch(request: Request) {
   const reply=(status:number)=>new Response(null,{status,headers:{"Cache-Control":"no-store"}});
   if(process.env.VERCEL_ENV!=="production" || new URL(request.url).origin!=="https://www.iamtonywang.com") return reply(404);
@@ -17,10 +18,12 @@ export async function dispatch(request: Request) {
     const batch=await db.rpc("alert_worker_v1",{p_action:"claim",p_data:{limit:10}});
     if(batch.error||!batch.data?.ok||!Array.isArray(batch.data.items))return reply(503);
     const jobs:Job[]=batch.data.items;
-    // A lease survives a failed acknowledgement. Stable ids de-duplicate retries.
+    // SMS leases are never retried automatically, even if acknowledgement fails.
     const outcomes=await Promise.allSettled(jobs.map(async job=>{
       const d=job.device;
-      const result=Object.hasOwn(events,job.kind) ? await sendAlert({
+      const result=job.channel==="sms"
+        ? (job.kind==="order"||job.kind==="test" ? await sendSms(job.kind==="test") : "failed")
+        : Object.hasOwn(events,job.kind) ? await sendAlert({
         id:String(job.id),channel:job.channel,
         title:"TONYWANG · "+events[job.kind][1],
         body:"관리자 알림센터에서 확인하세요. "+events[job.kind][0],

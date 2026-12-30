@@ -1,4 +1,5 @@
 export const events = {
+  test: ["Test notification · no purchase", "수신 시험 · 실제 주문 아님", "alerts"],
   signup: ["New member", "신규 회원가입", "users"],
   order: ["Order received · payment not confirmed", "주문 접수 · 결제 확인 전", "orders"],
   payment_success: ["Payment confirmed", "결제 완료", "orders"],
@@ -18,8 +19,9 @@ export const events = {
 export type Kind = keyof typeof events;
 export type Delivery = "off" | "pending" | "sending" | "sent" | "failed";
 export type Inbox = {
-  items: { id:string; kind:Kind; ref:string; time:string; read:boolean; push:Delivery; email:Delivery }[];
+  items: { id:string; kind:Kind; ref:string; time:string; read:boolean; push:Delivery; email:Delivery; sms:Delivery }[];
   unread:number; more:boolean; pending:number; failed:number;
-  settings:{push:boolean;email:boolean}; devices:{id:string;time:string}[];
+  settings:{push:boolean;email:boolean;sms:boolean}; devices:{id:string;time:string}[];
+  smsReady:boolean;
   key:string|null; emailReady:boolean;
 };

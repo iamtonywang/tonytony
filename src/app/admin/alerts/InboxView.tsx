@@ -74,7 +74,7 @@ export default function InboxView(){
       await fn();setNotice(ko?"반영했습니다.":"Saved.");
     }catch(e){
       const reason=e instanceof Error?e.message:"";
-      setNotice(reason==="permission"||reason==="not-supported"?
+      setNotice(reason==="rate-limit"?(ko?"같은 채널은 5분 후 다시 시험하세요.":"Wait five minutes between tests on the same channel."):reason==="permission"||reason==="not-supported"?
         (ko?"알림 권한과 브라우저 지원 여부를 확인하세요.":"Check notification permission and browser support."):
         (ko?"처리하지 못했습니다. 다시 시도해 주세요.":"Unable to save. Please try again."));
     }finally{await refresh();guard.current=false;setBusy(false);}
@@ -95,7 +95,7 @@ export default function InboxView(){
         <div className={css.actions}>
           <button disabled={busy||!box.key} onClick={()=>void run(()=>subscribe(box.key!))}>{ko?"이 기기 알림 등록":"Enable this device"}</button>
           <button disabled={busy||!box.devices.length||(!box.key&&!box.settings.push)}
-            onClick={()=>update("settings",{...box.settings,push:!box.settings.push})}>
+            onClick={()=>update("settings",{push:!box.settings.push})}>
             {box.settings.push?(ko?"전체 푸시 끄기":"Pause all push"):(ko?"전체 푸시 켜기":"Resume all push")}</button>
         </div>
         {!box.key&&<p>{ko?"푸시 설정 대기":"Push setup pending"}</p>}
@@ -113,8 +113,22 @@ export default function InboxView(){
         </div>)}
         <p>{ko?"관리자 수신 이메일":"Admin email"} · {box.emailReady?(box.settings.email?(ko?"발송 켜짐":"Enabled"):(ko?"발송 꺼짐":"Disabled")):(ko?"발신 인증 대기":"Sender setup pending")}</p>
         <button disabled={busy||(!box.emailReady&&!box.settings.email)}
-          onClick={()=>update("settings",{...box.settings,email:!box.settings.email})}>
+          onClick={()=>update("settings",{email:!box.settings.email})}>
           {box.settings.email?(ko?"이메일 끄기":"Disable email"):(ko?"이메일 켜기":"Enable email")}</button>
+        <p>SMS · {box.smsReady?(box.settings.sms?(ko?"켜짐":"Enabled"):(ko?"꺼짐":"Disabled")):(ko?"발신번호 및 서비스 인증 대기":"Sender and service setup pending")}</p>
+        <p>{ko?"문자는 주문 접수 시에만 발송합니다. 시험 문자도 비용이 발생할 수 있습니다. 중복 과금을 막기 위해 문자는 다시 보내지 않습니다.":"SMS is for new orders only. Charges may apply, including tests. SMS is not retried."}</p>
+        <button disabled={busy||(!box.smsReady&&!box.settings.sms)}
+          onClick={()=>update("settings",{sms:!box.settings.sms})}>
+          {box.settings.sms?(ko?"문자 끄기":"Disable SMS"):(ko?"문자 켜기":"Enable SMS")}</button>
+        <p>{ko?"채널별 5분에 한 번 시험할 수 있습니다. 전송 접수 후 실제 수신 여부는 기기와 메일함에서 확인하세요.":"Test each channel once per five minutes. Check your phone or inbox after provider acceptance."}</p>
+        <div className={css.actions}>
+          {(["push","email","sms"] as const).map(channel=>
+            <button key={channel} disabled={busy||!box.settings[channel]||
+              !(channel==="push"?box.key&&box.devices.length:channel==="sms"?box.smsReady:box.emailReady)}
+              onClick={()=>update("test",{channel})}>
+              {({push:["Test push","푸시 시험"],email:["Test email","이메일 시험"],sms:["Test SMS","문자 시험"]})[channel][lang]}
+            </button>)}
+        </div>
       </details>
       <div className={css.actions}>
         <button disabled={busy||!box.unread} onClick={()=>update("read",{all:true})}>{ko?"모두 읽음":"Mark all read"}</button>
@@ -124,12 +138,12 @@ export default function InboxView(){
       {box.items.map(item=>{
         const [en,kr,route]=events[item.kind];
         return <article className={css.item} key={item.id} data-new={!item.read}>
-          <div className={css.bar}><h2>{ko?kr:en} · #{item.ref}</h2><time dateTime={item.time}>{time(item.time)}</time></div>
-          <p className={css.meta}>{ko?"푸시":"Push"} · {status[item.push][lang]}　{ko?"이메일":"Email"} · {status[item.email][lang]}</p>
+          <div className={css.bar}><h2>{ko?kr:en}{item.kind!=="test" && " · #"+item.ref}</h2><time dateTime={item.time}>{time(item.time)}</time></div>
+          <p className={css.meta}>{ko?"푸시":"Push"} · {status[item.push][lang]}　{ko?"이메일":"Email"} · {status[item.email][lang]}　SMS · {status[item.sms??"off"][lang]}</p>
           <div className={css.actions}>
-            <Link href={"/admin/"+route} prefetch={false}>{ko?"관리 화면 열기":"Open records"}</Link>
+            {item.kind!=="test" && <Link href={"/admin/"+route} prefetch={false}>{ko?"관리 화면 열기":"Open records"}</Link>}
             {!item.read&&<button disabled={busy} onClick={()=>update("read",{id:item.id})}>{ko?"읽음 처리":"Mark read"}</button>}
-            {(item.push==="failed"||item.email==="failed")&&<button disabled={busy} onClick={()=>update("retry",{id:item.id})}>{ko?"다시 발송":"Retry delivery"}</button>}
+            {item.kind!=="test"&&(item.push==="failed"||item.email==="failed")&&<button disabled={busy} onClick={()=>update("retry",{id:item.id})}>{ko?"푸시·이메일 재시도":"Retry push / email"}</button>}
           </div>
         </article>;
       })}
