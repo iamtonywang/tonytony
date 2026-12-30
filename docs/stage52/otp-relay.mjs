@@ -11,6 +11,10 @@ export function initialize(db) {
 export function createRelay(db, env, post) {
   const { OTP_RELAY_TOKEN: token, SOLAPI_API_KEY: key, SOLAPI_API_SECRET: secret,
     SOLAPI_SENDER: sender } = env;
+  const pilot=env.OTP_MODE==="pilot";
+  const allowed=env.OTP_PILOT_PHONE;
+  if(pilot ? !allowed || !/^010\d{8}$/.test(allowed) :
+      env.OTP_MODE!=="production" || allowed!==undefined) throw Error("Invalid OTP delivery scope");
   const from = sender?.replace(/^\+82(?=[1-9])/, "0");
   if (!token || !/^[a-f0-9]{64}$/.test(token) || !key || !/^[A-Za-z0-9_-]{1,128}$/.test(key) ||
       !secret || !/^[!-~]{1,256}$/.test(secret) || !from || !/^(?:0\d{8,10}|1[568]\d{6})$/.test(from)) throw new Error("Invalid OTP configuration");
@@ -27,6 +31,7 @@ export function createRelay(db, env, post) {
        typeof to!=="string" || !/^010\d{8}$/.test(to) ||
        typeof code!=="string" || !/^\d{6}$/.test(code) ||
        !Number.isSafeInteger(at) || Object.keys(input).length!==4) return 400;
+    if(pilot && to!==allowed) return 403;
     const now=Date.now();
     if(Math.abs(now-at)>60000) return 403;
     db.prepare("DELETE FROM claims WHERE at<=?").run(now-86400000);

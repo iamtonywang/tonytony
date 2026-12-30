@@ -9,7 +9,7 @@ test("mobile relay accepts one signed domestic code, rejects replay, malformed a
   initialize(db);
   const token=randomBytes(32).toString("hex");
   let calls=0;
-  const relay=createRelay(db,{OTP_RELAY_TOKEN:token,SOLAPI_API_KEY:"test",SOLAPI_API_SECRET:"test",SOLAPI_SENDER:"01000000000"},async(url,init)=>{
+  const relay=createRelay(db,{OTP_MODE:"production",OTP_RELAY_TOKEN:token,SOLAPI_API_KEY:"test",SOLAPI_API_SECRET:"test",SOLAPI_SENDER:"01000000000"},async(url,init)=>{
     calls++;
     assert.equal(url,"https://api.solapi.com/messages/v4/send-many/detail");
     const {messages}=JSON.parse(init.body);
@@ -31,5 +31,29 @@ test("mobile relay accepts one signed domestic code, rejects replay, malformed a
   for(let i=1;i<10;i++) assert.equal(await send({id:randomUUID()}),502);
   assert.equal(await send({id:randomUUID()}),409);
   assert.equal(calls,10);
+  db.close();
+});
+
+test("pilot relay refuses missing scope, conflicting flags and all but the chosen phone",async()=>{
+  const db=new DatabaseSync(":memory:");
+  initialize(db);
+  const token=randomBytes(32).toString("hex");
+  const base={OTP_RELAY_TOKEN:token,SOLAPI_API_KEY:"test",SOLAPI_API_SECRET:"test",SOLAPI_SENDER:"01000000000"};
+  const phone="01000000001";
+  for(const scope of [{},{OTP_MODE:"pilot"},{OTP_MODE:"production",OTP_PILOT_PHONE:phone},{OTP_MODE:"pilot",OTP_PILOT_PHONE:"*"}])
+    assert.throws(()=>createRelay(db,{...base,...scope},fetch),/scope/);
+  let calls=0;
+  const relay=createRelay(db,{...base,OTP_MODE:"pilot",OTP_PILOT_PHONE:phone},async()=>{
+    calls++;
+    return Response.json({},{status:503});
+  });
+  const send=to=>{
+    const body=Buffer.from(JSON.stringify({id:randomUUID(),at:Date.now(),code:"012345",to}));
+    return relay(body,createHmac("sha256",token).update(body).digest("hex"));
+  };
+  assert.equal(await send("01000000002"),403);
+  assert.equal(calls,0);
+  assert.equal(await send(phone),502);
+  assert.equal(calls,1);
   db.close();
 });

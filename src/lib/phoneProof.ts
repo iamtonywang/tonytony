@@ -28,6 +28,10 @@ export async function consume(purpose:Purpose,subject:string,phone:string,code:u
   return !error && data===true;
 }
 export async function issue(req:Request,purpose:Purpose,subject:string,phone:string) {
+  const {OTP_MODE:mode, OTP_PILOT_PHONE:allowed, VERCEL_ENV:stage}=process.env;
+  const pilot=mode==="pilot" && stage!=="production" && phone===allowed;
+  const live=mode==="production" && stage==="production" && allowed===undefined;
+  if(!pilot && !live) throw Error("OTP scope unavailable");
   const ip=req.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim();
   const url=process.env.OTP_RELAY_URL, token=process.env.OTP_RELAY_TOKEN;
   if(!ip || !isIP(ip) || !url || !/^https:\/\/[a-z0-9.-]+(:8443)?\/v1\/otp$/.test(url) ||
