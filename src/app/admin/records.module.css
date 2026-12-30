@@ -5,4 +5,7 @@
 .bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
 .main button { border: 1px solid #888b; border-radius: 6px; padding: 10px 16px; cursor: pointer; }
 .main button:disabled { opacity: .45; cursor: default; }
+.main input, .main select { max-width:100%; box-sizing:border-box; font:inherit; color:inherit; background:transparent; padding:9px; border:1px solid #888b; border-radius:5px; }
+.main option { color:#222; background:#fff; }
+.bar > * { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .detail { padding: 15px; margin-bottom: 12px; border-left: 3px solid #879cae; }
