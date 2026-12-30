@@ -11,6 +11,28 @@ function load(file, imports, env) {
   return out;
 }
 const site="https://www.iamtonywang.com";
+test("order push has exact plain text, distinct from unpaid email, test and payment",async()=>{
+  const sent=[];
+  const items=[["push","order"],["email","order"],["push","test"],["push","payment_success"]]
+    .map(([channel,kind],i)=>({channel,kind,id:String(i+1),token:"lease"}));
+  const rpc=async(name,args)=>({data:name==="consume_alert_ticket_v1"?true:
+    args.p_action==="claim"?{ok:true,items}:{ok:true}});
+  const {dispatch}=load("lib/dispatchAlerts",{
+    "@/lib/alerts":load("lib/alerts",{},{}),
+    "@/lib/supabase/admin":{getSupabaseAdminClient:()=>({rpc})},
+    "@/lib/alertTransport":{sendAlert:async job=>{sent.push(job);return "sent";}}
+  },{VERCEL_ENV:"production"});
+  assert.equal((await dispatch(new Request(site,{headers:{"x-alert-ticket":"a".repeat(64)}}))).status,204);
+  assert.equal(sent.length,4);
+  assert.equal(sent[0].title,"TONYWANG | 신규 주문 접수");
+  assert.equal(sent[0].body,"새로운 주문이 접수되었습니다");
+  assert.equal(sent[0].test,false);
+  assert.equal(sent[0].urgent,true);
+  assert.match(sent[1].title,/결제 확인 전/);
+  assert.match(sent[2].body,/실제 주문이 아닙니다/);
+  assert.equal(sent[2].test,true);
+  assert.match(sent[3].title,/결제 완료/);
+});
 test("dispatch requires production and an unused ticket, binds job leases, separates failures",async()=>{
   const env={VERCEL_ENV:"preview"},finished=[];
   let allowed=false,claimed=0;
