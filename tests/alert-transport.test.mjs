@@ -11,6 +11,7 @@ const source = ts.transpileModule(readFileSync("src/lib/alertTransport.ts", "utf
 }).outputText;
 const pair = push.generateVAPIDKeys();
 const env = {
+  ALERT_TO: "owner@example.invalid",
   VAPID_PUBLIC_KEY: pair.publicKey, VAPID_PRIVATE_KEY: pair.privateKey,
   ALERT_FROM: "Shop <notify@example.invalid>", RESEND_API_KEY: "re_test",
 };
@@ -43,6 +44,15 @@ function fixture(config = env, status = 200, response = { id: "accepted" }) {
   });
   return { ...exports, calls, messages };
 }
+
+test("missing or multiple recipients disable only email", async () => {
+  for (const ALERT_TO of [undefined, "a@example.invalid,b@example.invalid", "a@example.invalid\r\nBcc: b@example.invalid"]) {
+    const f = fixture({ ...env, ALERT_TO });
+    assert.equal(f.pushReady(), true);
+    assert.equal(await f.sendAlert(email), "unconfigured");
+    assert.equal(f.calls.length, 0);
+  }
+});
 
 test("missing or invalid channel credentials do not initiate requests", async () => {
   for (const invalid of [{}, { ...env, ALERT_FROM: "ab\r\ncc: bad@example.invalid",
@@ -102,7 +112,7 @@ test("Resend recipient, destination and idempotency remain fixed on retry", asyn
     assert.ok(options.signal instanceof AbortSignal);
     assert.equal(options.headers.get("Idempotency-Key"), "tonytony-alert/a-1");
     assert.deepEqual(JSON.parse(options.body), {
-      from: env.ALERT_FROM, to: ["heytonywang@gmail.com"], subject: email.title,
+      from: env.ALERT_FROM, to: [env.ALERT_TO], subject: email.title,
       text: email.body + "\n\nhttps://www.iamtonywang.com/admin/alerts",
     });
   }

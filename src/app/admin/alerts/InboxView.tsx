@@ -111,7 +111,7 @@ export default function InboxView(){
             }
           })}>{ko?"등록 해제":"Remove device"}</button>
         </div>)}
-        <p>heytonywang@gmail.com · {box.emailReady?(box.settings.email?(ko?"발송 켜짐":"Enabled"):(ko?"발송 꺼짐":"Disabled")):(ko?"발신 인증 대기":"Sender setup pending")}</p>
+        <p>{ko?"관리자 수신 이메일":"Admin email"} · {box.emailReady?(box.settings.email?(ko?"발송 켜짐":"Enabled"):(ko?"발송 꺼짐":"Disabled")):(ko?"발신 인증 대기":"Sender setup pending")}</p>
         <button disabled={busy||(!box.emailReady&&!box.settings.email)}
           onClick={()=>update("settings",{...box.settings,email:!box.settings.email})}>
           {box.settings.email?(ko?"이메일 끄기":"Disable email"):(ko?"이메일 켜기":"Enable email")}</button>

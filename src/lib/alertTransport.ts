@@ -12,7 +12,7 @@ type Alert = {
 };
 type Result = "sent" | "retry" | "gone" | "failed" | "unconfigured";
 
-const owner = "heytonywang@gmail.com";
+const pushContact = "heytonywang@gmail.com";
 const inbox = "https://www.iamtonywang.com/admin/alerts";
 const pushHosts = new Set(["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"]);
 const curve = "prime256v1";
@@ -47,18 +47,19 @@ function vapid() {
     const pair = createECDH(curve);
     pair.setPrivateKey(Buffer.from(privateKey, "base64url"));
     if (pair.getPublicKey().toString("base64url") !== publicKey) return null;
-    return { subject: "mailto:" + owner, publicKey, privateKey };
+    return { subject: "mailto:" + pushContact, publicKey, privateKey };
   } catch {
     return null;
   }
 }
 
 function emailConfig() {
-  const { RESEND_API_KEY: key, ALERT_FROM: from } = process.env;
+  const { RESEND_API_KEY: key, ALERT_FROM: from, ALERT_TO: to } = process.env;
+  if (!to || to.length > 254 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(to)) return null;
   if (!key || !/^re_[A-Za-z0-9_-]+$/.test(key) || !from || from.length > 320 ||
       /[\r\n]/.test(from)) return null;
   const address = from.match(/^[^<>]+<([^<>]+)>$/)?.[1] ?? from;
-  return /^[^\s<>,@]+@[^\s<>,@]+\.[^\s<>,@]+$/.test(address) ? { key, from } : null;
+  return /^[^\s<>,@]+@[^\s<>,@]+\.[^\s<>,@]+$/.test(address) ? { key, from, to } : null;
 }
 
 export const pushReady = () => !!vapid();
@@ -81,7 +82,7 @@ export async function sendAlert(job: Alert): Promise<Result> {
       "Content-Type": "application/json",
       "Idempotency-Key": "tonytony-alert/" + id,
     });
-    payload = JSON.stringify({ from: sender.from, to: [owner], subject: title, text: body + "\n\n" + inbox });
+    payload = JSON.stringify({ from: sender.from, to: [sender.to], subject: title, text: body + "\n\n" + inbox });
   } else if (channel === "push") {
     const vapidDetails = vapid();
     if (!vapidDetails) return "unconfigured";
