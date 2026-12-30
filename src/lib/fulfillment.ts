@@ -67,16 +67,18 @@ const reply = (status: number, message: string, detail?: unknown) => Response.js
 const pending = () => reply(503, "처리 결과 확인이 필요합니다. 내역을 먼저 조회해 주세요.");
 
 export async function fulfill(req: Request, fixedAction?: string) {
-  const member = await getMemberSession();
-  if (!member.authenticated) return reply(401, "로그인이 필요합니다.");
   const origin = req.headers.get("origin");
   if (req.headers.get("sec-fetch-site") === "cross-site" || (origin && origin !== new URL(req.url).origin))
     return reply(403, "요청 출처를 확인해 주세요.");
   const body = await req.json().catch(() => null);
   const action = fixedAction ?? body?.action;
   const admin = adminActions.includes(action);
+  // Route handlers cannot rely on React render memoization. Resolve one actor per request.
+  const member = admin ? await getAdminSession() : await getMemberSession();
+  if (!member.authenticated) return reply(401, "로그인이 필요합니다.");
   if (!admin && !memberActions.includes(action)) return reply(400, "지원하지 않는 처리입니다.");
-  if (admin && !(await getAdminSession()).isAdmin) return reply(403, "업무 권한이 없습니다.");
+  if (admin && (!("isAdmin" in member) || !member.isAdmin)) return reply(403, "업무 권한이 없습니다.");
+  if (!("userId" in member) || !member.userId) return reply(403, "업무 권한이 없습니다.");
   if (action === "queue") {
     if (!Number.isSafeInteger(body.page) || body.page < 0 || body.page > 99999) return reply(400, "페이지 번호를 확인해 주세요.");
     try {

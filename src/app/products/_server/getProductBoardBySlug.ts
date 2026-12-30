@@ -134,7 +134,7 @@ export async function getProductBoardBySlug(
     }
   }
 
-  type Sortable = ProductBoardItem & { _sortMs: number };
+  type Sortable = { time: number; item: ProductBoardItem };
   const items: Sortable[] = [];
 
   for (const row of inquiries as Array<{
@@ -158,17 +158,19 @@ export async function getProductBoardBySlug(
       (viewerUserId !== null && authorUserId === viewerUserId) ||
       viewerIsAdmin;
     items.push({
-      id: `inquiry-${row.id}`,
-      author,
-      authorUserId,
-      preview: previewFromText(row.title ?? '', 80),
-      type: 'Inquiry',
-      date: formatBoardDate(row.created_at),
-      content,
-      answerContent: row.answer_content ?? null,
-      isPrivate,
-      canViewFullContent,
-      _sortMs: new Date(row.created_at).getTime(),
+      time: new Date(row.created_at).getTime(),
+      item: {
+        id: `inquiry-${row.id}`,
+        author,
+        authorUserId,
+        preview: previewFromText(row.title ?? '', 80),
+        type: 'Inquiry',
+        date: formatBoardDate(row.created_at),
+        content,
+        answerContent: row.answer_content ?? null,
+        isPrivate,
+        canViewFullContent,
+      },
     });
   }
 
@@ -191,21 +193,22 @@ export async function getProductBoardBySlug(
       (viewerUserId !== null && authorUserId === viewerUserId) ||
       viewerIsAdmin;
     items.push({
-      id: `review-${row.id}`,
-      author,
-      authorUserId,
-      preview: previewFromText(c, 80),
-      type: 'Review',
-      date: formatBoardDate(row.created_at),
-      content: c,
-      answerContent: null,
-      isPrivate,
-      canViewFullContent,
-      _sortMs: new Date(row.created_at).getTime(),
+      time: new Date(row.created_at).getTime(),
+      item: {
+        id: `review-${row.id}`,
+        author,
+        authorUserId,
+        preview: previewFromText(c, 80),
+        type: 'Review',
+        date: formatBoardDate(row.created_at),
+        content: c,
+        answerContent: null,
+        isPrivate,
+        canViewFullContent,
+      },
     });
   }
 
-  items.sort((a, b) => b._sortMs - a._sortMs);
-  const result = items.map(({ _sortMs: _s, ...rest }) => rest);
-  return result;
+  items.sort((a, b) => b.time - a.time);
+  return items.map(({ item }) => item);
 }

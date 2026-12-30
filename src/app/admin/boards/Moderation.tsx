@@ -9,7 +9,7 @@ type Post = { id: string; version: string; product: string; created: string; sta
   content: string | null; answer: string | null; private: boolean; rating: number | null };
 type Entry = { action: string; admin: string; at: string; reason: string | null;
   answer: string | null; answerBy: string | null; answeredAt: string | null };
-type Listing = { items: Post[]; rights: string[]; more: boolean };
+export type Listing = { items: Post[]; rights: string[]; more: boolean };
 type Action = "answer" | "hide" | "history";
 async function request(ko: boolean, payload: object) {
   const res = await fetch("/api/admin/boards", {
@@ -21,14 +21,15 @@ async function request(ko: boolean, payload: object) {
   return res.json();
 }
 
-export default function Moderation({ kinds }: { kinds: Kind[] }) {
+export default function Moderation({ kinds, initial }: { kinds: Kind[]; initial: Listing | null }) {
   const ko = useLanguage() === "ko";
   const names = { inquiry: (ko ? "문의" : "Inquiries"), review: (ko ? "후기" : "Reviews"), answer: (ko ? "답변" : "Reply"), hide: (ko ? "숨김" : "Hide"), history: (ko ? "처리 이력" : "History") };
   const date = (s: string) => new Date(s).toLocaleString(ko ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul" });
   const [kind, setKind] = useState(kinds[0]);
   const [page, setPage] = useState(0);
   const [tick, setTick] = useState(0);
-  const [list, setList] = useState<Listing | null>(null);
+  const [list, setList] = useState(initial);
+  const [seeded] = useState(initial !== null);
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<{ id: string; version: string; action: Action } | null>(null);
   const [events, setEvents] = useState<Entry[]>([]);
@@ -41,12 +42,13 @@ export default function Moderation({ kinds }: { kinds: Kind[] }) {
   const fetchList = useEffectEvent((kind: Kind, page: number) => request(ko, { kind, action: "list", page }));
   const listFailed = useEffectEvent(() => setNotice(ko ? "목록을 불러올 수 없습니다. 권한과 연결을 확인하세요." : "Could not load the list. Check permissions and connectivity."));
   useEffect(() => {
+    if (seeded && tick === 0) return;
     let current = true;
     fetchList(kind, page).then(data => {
       if (current) setList(data);
     }).catch(() => { if (current) listFailed(); });
     return () => { current = false; };
-  }, [kind, page, tick]);
+  }, [kind, page, tick, seeded]);
 
   async function processPost(post: Post, action: Action, value?: string) {
     setBusy(true);
@@ -60,7 +62,7 @@ export default function Moderation({ kinds }: { kinds: Kind[] }) {
     } finally { setBusy(false); }
   }
 
-  return <main className={styles.box}>
+  return <main data-ready28={list ? "boards" : undefined} className={styles.box}>
     <Link prefetch={false} href="/admin">{ko ? "← 관리자 홈" : "← Dashboard"}</Link>
     <h1>{ko ? "통합 게시판 관리" : "Board management"}</h1>
     <div className={styles.bar}>

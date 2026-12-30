@@ -126,6 +126,18 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 		return NextResponse.next({ request });
 	}
 
+	// Next strips flight headers before Server Components see them. Forward only
+	// the navigation hint, never identity or permission. Replace any supplied hint.
+	if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+		const h = request.headers;
+		const navigation = request.method === "GET" && h.get("rsc") === "1" &&
+			h.get("sec-fetch-site") === "same-origin" && h.get("sec-fetch-dest") === "empty" &&
+			!h.has("next-router-prefetch") && !h.has("next-router-segment-prefetch") &&
+			!h.has("x-middleware-prefetch") &&
+			!/prefetch|prerender/i.test([h.get("purpose"), h.get("sec-purpose")].join(" "));
+		h.set("x-store-admin-navigation", navigation ? "1" : "0");
+	}
+
 	let supabaseResponse = NextResponse.next({
 		request,
 	});

@@ -34,8 +34,7 @@ test("catalog server binds identity and payment status, refuses cross origin and
   let allowed=true;
   const {POST}=load("src/app/api/admin/catalog/route.ts",{
     "@/lib/catalogFields":fields,
-    "@/lib/memberSession":{getMemberSession:async()=>({authenticated:true,userId:"29"})},
-    "@/app/admin/_server/getAdminSession":{getAdminSession:async()=>({isAdmin:allowed})},
+    "@/app/admin/_server/getAdminSession":{getAdminSession:async()=>({isAdmin:allowed,userId:allowed ? 29 : undefined})},
     "@/lib/checkoutAccess":{liveCardsEnabled:()=>false},
     "@/lib/supabase/admin":{getSupabaseAdminClient:()=>({rpc:async(name,args)=>{
       calls.push(args);return {data:{state:"saved"}};

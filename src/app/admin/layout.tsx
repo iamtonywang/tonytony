@@ -1,3 +1,4 @@
+import Timing from "./Timing";
 import { getLanguage } from "@/lib/languageServer";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -17,6 +18,7 @@ export default async function AdminLayout({children}:{children:ReactNode}) {
     {session.adminRole==="super_admin" && <nav aria-label={ko ? "쇼핑몰 관리" : "Store management"} className={styles.nav}>
       {menus.map(([path,title])=><Link key={title} href={"/admin"+path} prefetch={false}>{title}</Link>)}
     </nav>}
+    <Timing />
     {children}
   </section>;
 }

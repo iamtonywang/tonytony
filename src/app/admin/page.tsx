@@ -26,7 +26,7 @@ async function Overview({ ko }: { ko: boolean }) {
   return <>
     {!store ? <p role="alert">{ko ? "운영자 권한 또는 연결 상태를 확인하세요." : "Check the store owner permissions and database connection."}</p> :
       <p>{ko ? "주문 처리 정책" : "Order processing"} {store.ready?(ko ? "준비됨" : "Ready"):(ko ? "확인 필요" : "Needs attention")} {ko ? "· 판매 설정 켜짐" : "· Sales enabled for"} {store.items.filter(i=>i.enabled).length}{ko ? "종" : " products"}</p>}
-    <div className={styles.grid}>
+    <div data-ready28="admin" className={styles.grid}>
       {summary.orders && <Link prefetch={false} href="/admin/orders" className={styles.card}>{ko ? "주문 내역" : "Orders"}<strong>{summary.orders.total}{ko ? "건" : ""}</strong><small>{ko ? "결제 대기" : "Awaiting payment"} {summary.orders.pending}{ko ? "건" : ""}</small></Link>}
       {summary.refunds && <Link prefetch={false} href="/admin/refunds" className={styles.card}>{ko ? "취소·환불" : "Cancellations & refunds"}<strong>{ko ? "요청" : "Requested"} {summary.refunds.pending}{ko ? "건" : ""}</strong><small>{ko ? "승인" : "Approved"} {summary.refunds.approved}{ko ? "건 · 전체" : " · Total"} {summary.refunds.total}{ko ? "건" : ""}</small></Link>}
       <Link prefetch={false} href="/admin/fulfillment" className={styles.card}>{ko ? "주문 처리" : "Fulfillment"}<strong>{ko ? "배송·반품 →" : "Shipping & returns →"}</strong><small>{ko ? "주문 선택 및 처리 이력" : "Select an order and view its history"}</small></Link>

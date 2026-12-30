@@ -1,4 +1,3 @@
-import { getMemberSession } from "@/lib/memberSession";
 import { getAdminSession } from "@/app/admin/_server/getAdminSession";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { liveCardsEnabled } from "@/lib/checkoutAccess";
@@ -9,8 +8,8 @@ const reply = (state: string, status = 200, value?: unknown) =>
 export async function POST(req: Request) {
   const url = new URL(req.url);
   if (req.headers.get("origin") !== url.origin || req.headers.get("sec-fetch-site") === "cross-site") return reply("denied",403);
-  const member = await getMemberSession();
-  if (!member.authenticated || !(await getAdminSession()).isAdmin) return reply("denied",403);
+  const member = await getAdminSession();
+  if (!member.isAdmin) return reply("denied",403);
   const raw = await req.text().catch(() => "");
   if (!raw || raw.length > 64000) return reply("invalid",400);
   let body;

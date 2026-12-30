@@ -2,11 +2,9 @@
 import { useLanguage } from "@/lib/language";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useState } from "react";
-import type { Area } from "./_server/records";
+import type { Area, Listing } from "./_server/records";
 import styles from "./records.module.css";
 
-type Row = { id: string; label: string; at: string; status: string; amount: string | null; currency: string | null };
-type Listing = { items: Row[]; more: boolean; details: boolean };
 type Detail = { status: string; login?: string; phoneEnd?: string; number?: string; payment?: string;
   joined?: string; lastLogin?: string; ordered?: string; paid?: string; cancelled?: string;
   requested?: string; approved?: string; rejected?: string; completed?: string;
@@ -64,23 +62,28 @@ function Fields({ area, d }: { area: Area; d: Detail }) {
   </div>;
 }
 
-export default function Records({ area }: { area: Area }) {
+export default function Records({ area, initial }: { area: Area; initial: Listing | null }) {
   const ko = useLanguage() === "ko";
   const {titles, label, date, money} = recordLabels(ko);
   const [page, setPage] = useState(0);
   const [tick, setTick] = useState(0);
-  const [list, setList] = useState<Listing | null>(null);
+  const [fetched, setList] = useState<Listing | null>(null);
   const [selected, setSelected] = useState<{ id: string; data: Detail } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const fetchList = useEffectEvent((area: Area, page: number) => query(ko, { area, operation: "list", page }));
+  const seeded = initial !== null;
+  const list = tick === 0 && initial && !notice ? initial : fetched;
   useEffect(() => {
+    // The first page already passed the list RPC's permission and audit checks.
+    // A later return to page zero must fetch fresh rows, just like Refresh.
+    if (seeded && tick === 0) return;
     let live = true;
     fetchList(area, page).then(data => {
       if (live) setList(data);
     }).catch(e => { if (live) setNotice(e.message); });
     return () => { live = false; };
-  }, [area, page, tick]);
+  }, [area, page, tick, seeded]);
 
   function load(next: number) {
     setList(null); setNotice(""); setSelected(null); setPage(next); setTick(t => t + 1);
@@ -93,7 +96,7 @@ export default function Records({ area }: { area: Area }) {
     catch (e) { setList(null); setNotice(e instanceof Error ? e.message : (ko ? "상세 조회 실패" : "Could not load details.")); }
     finally { setBusy(false); }
   }
-  return <main className={styles.main}>
+  return <main data-ready28={list ? area : undefined} className={styles.main}>
     <Link prefetch={false} href="/admin">{ko ? "← 관리자 홈" : "← Dashboard"}</Link>
     <div className={styles.bar}>
       <h1>{titles[area]} {ko ? "조회" : "Records"}</h1>
@@ -109,7 +112,7 @@ export default function Records({ area }: { area: Area }) {
         {list.details && <button disabled={busy} aria-expanded={selected?.id === row.id}
           onClick={() => show(row.id)}>{selected?.id === row.id ? (ko ? "닫기" : "Close") : (ko ? "상세 보기" : "View details")}</button>}
       </div>
-      {selected?.id === row.id && <Fields area={area} d={selected.data} />}
+      {list.details && selected?.id === row.id && <Fields area={area} d={selected.data} />}
     </article>)}
     <div className={styles.bar}>
       <button disabled={busy || page === 0} onClick={() => load(page-1)}>{ko ? "이전" : "Previous"}</button>

@@ -4,7 +4,8 @@ import type { NextConfig } from "next";
 requireDatabaseTarget();
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Preserve RSC and prefetch headers for the admin navigation check in proxy.ts.
+  skipProxyUrlNormalize: true,
 };
 
 export default nextConfig;

@@ -527,7 +527,7 @@ function operations(active = true, admin = false) {
   const mocks = {
     "server-only": {}, "node:crypto": { randomUUID: () => crypto.randomUUID() },
     "@/lib/memberSession": { getMemberSession: () => ({ authenticated: active, userId: 7 }) },
-    "@/app/admin/_server/getAdminSession": { getAdminSession: () => ({ isAdmin: admin }) },
+    "@/app/admin/_server/getAdminSession": { getAdminSession: () => ({ authenticated: active, isAdmin: active && admin, userId: active && admin ? 17 : null }) },
     "@/lib/supabase/admin": { getSupabaseAdminClient: () => ({
       rpc(name, args) {
         calls.push({ name, args });
@@ -570,6 +570,8 @@ test("refund disabled until live configuration, shipment needs waybill", async (
   assert.equal(calls.length, 0);
   assert.equal((await post({ action: "ship", carrier: "test", tracking: "123" })).status, 200);
   assert.equal(calls[0].args.p_data.tracking, "123");
+  assert.equal(calls[0].args.p_actor, "17");
+  assert.equal((await operations(false, true).post({ action: "manage" })).status, 401);
 });
 const cancelled = { ...paid, status: "CANCELED", balanceAmount: 0,
   cancels: [{ cancelStatus: "DONE", cancelAmount: 1900, canceledAt: "2026-01-03T01:00:00Z", transactionKey: "ref" }] };

@@ -31,3 +31,27 @@ test("manual assignment endpoint is closed in single operator mode", async () =>
   assert.match(source,/shop_admin_change/);
   assert.match(source,/shop_user_change/);
 });
+
+test("admin record seed uses one audited list, strips extra fields and rejects revoked access", async () => {
+  let owner = true;
+  const calls = [];
+  const { initialRecords } = load("src/app/admin/_server/records.ts", {
+    "./getAdminSession": { getAdminSession: () => ({ isAdmin: owner, userId: 3 }) },
+    "@/lib/supabase/admin": { getSupabaseAdminClient: () => ({
+      rpc: async (name, args) => {
+        assert.equal(name, "admin_records_v1");
+        calls.push([args.p_actor, args.p_operation, args.p_param]);
+        return { data: { state: "ok", data: { more: false, details: false, items: [
+          { id: "8", label: "masked", at: "2026-01-01", status: "active", amount: null, currency: null, extra: "omit" }
+        ] } } };
+      },
+    }) },
+  });
+  const first = await initialRecords("users", true);
+  assert.equal(first.initial.items.length, 1);
+  assert.equal("extra" in first.initial.items[0], false);
+  assert.equal((await initialRecords("users", false)).initial, null);
+  owner = false;
+  assert.equal((await initialRecords("users", true)).state, "denied");
+  assert.deepEqual(calls, [["3", "list", "0"], ["3", "access", ""]]);
+});

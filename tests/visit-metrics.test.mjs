@@ -38,13 +38,13 @@ async function run({ path = "/", method = "GET", headers = {}, token = "", membe
       return { ok: true };
     },
   });
-  const result = await proxy({ method, nextUrl: { pathname: path },
-    headers: new Headers({ accept: "text/html", referer: "https://example.invalid/?key=secret", ...headers }),
+  const requestHeaders = new Headers({ accept: "text/html", referer: "https://example.invalid/?key=secret", ...headers });
+  const result = await proxy({ method, nextUrl: { pathname: path }, headers: requestHeaders,
     cookies: { get: () => ({ value: token }), set() {}, getAll: () => [] },
   }, { waitUntil: p => waits.push(p) });
   assert.equal(result, response);
   await Promise.all(waits);
-  return { sent, waits, warnings, cookies };
+  return { sent, waits, warnings, cookies, requestHeaders };
 }
 
 test("background, admin, API and non-document traffic creates neither a visit nor a visitor cookie", async () => {
@@ -79,4 +79,28 @@ test("failed visitor write settles without returning private error data", async 
   assert.equal(waits.length, 1);
   assert.equal(warnings.length, 1);
   assert.doesNotMatch(JSON.stringify(warnings), /private test payload/);
+});
+
+test("admin lists only accompany same-origin navigations, never speculative requests", async () => {
+  assert.match(readFileSync("next.config.ts", "utf8"), /skipProxyUrlNormalize:\s*true/);
+  const base = { rsc: "1", "sec-fetch-site": "same-origin", "sec-fetch-dest": "empty" };
+  const headersFor = async extra => {
+    const {requestHeaders} = await run({ path: "/admin/orders", headers: { "x-store-admin-navigation": "1", ...extra } });
+    requestHeaders.delete("rsc");
+    requestHeaders.delete("next-router-prefetch");
+    return requestHeaders;
+  };
+  let headers = await headersFor(base);
+  const { allowInitialList } = load("src/app/admin/_server/initial.ts", {
+    require: () => ({ headers: async () => headers }),
+  });
+  assert.equal(await allowInitialList(), true);
+  for (const patch of [{ rsc: "0" }, { "sec-fetch-site": "cross-site" }, { "sec-fetch-dest": "document" },
+    { "next-router-prefetch": "1" }, { "next-router-segment-prefetch": "segment" },
+    { "x-middleware-prefetch": "1" }, { purpose: "prefetch" }, { "sec-purpose": "prerender" }]) {
+    headers = await headersFor({ ...base, ...patch });
+    assert.equal(await allowInitialList(), false);
+  }
+  headers = await headersFor({});
+  assert.equal(await allowInitialList(), false);
 });
