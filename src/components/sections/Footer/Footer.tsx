@@ -28,9 +28,9 @@ export default async function Footer() {
         <p>Privacy officer · <a href={"mailto:" + merchant.privacyEmail}>{merchant.privacyEmail}</a></p>
       </div>
       <nav className={styles.policyLinks} aria-label="Store information">
-        <Link href="/terms" className={styles.policyLink}>Terms of Use</Link>
-        <Link href="/terms#returns" className={styles.policyLink}>Cancellations, returns and refunds</Link>
-        <Link href="/privacy" className={styles.policyLink}><strong>Privacy Policy</strong></Link>
+        <Link prefetch={false} href="/terms" className={styles.policyLink}>Terms of Use</Link>
+        <Link prefetch={false} href="/terms#returns" className={styles.policyLink}>Cancellations, returns and refunds</Link>
+        <Link prefetch={false} href="/privacy" className={styles.policyLink}><strong>Privacy Policy</strong></Link>
       </nav>
       <p className={styles.copyright}>Copyright ⓒ TONYWANG All Rights Reserved.</p>
     </footer>
@@ -54,9 +54,9 @@ export default async function Footer() {
         <p>개인정보 보호책임자 {merchant.privacyOfficer} · <a href={"mailto:" + merchant.privacyEmail}>{merchant.privacyEmail}</a></p>
       </div>
       <nav className={styles.policyLinks} aria-label="쇼핑몰 이용 안내">
-        <Link href="/terms" className={styles.policyLink}>이용약관</Link>
-        <Link href="/terms#returns" className={styles.policyLink}>취소·반품·환불</Link>
-        <Link href="/privacy" className={styles.policyLink}><strong>개인정보처리방침</strong></Link>
+        <Link prefetch={false} href="/terms" className={styles.policyLink}>이용약관</Link>
+        <Link prefetch={false} href="/terms#returns" className={styles.policyLink}>취소·반품·환불</Link>
+        <Link prefetch={false} href="/privacy" className={styles.policyLink}><strong>개인정보처리방침</strong></Link>
       </nav>
       <p className={styles.copyright}>Copyright ⓒ TONYWANG All Rights Reserved.</p>
     </footer>

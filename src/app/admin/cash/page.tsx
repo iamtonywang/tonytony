@@ -6,9 +6,9 @@ import { shop } from "../_server/shop";
 import styles from "../store.module.css";
 
 export default async function Page() {
-  const ko = (await getLanguage()) === "ko";
-  if ((await cash({ operation: "access" })).state !== "ok") notFound();
-  const summary=await shop();
+  const [language, access, summary] = await Promise.all([getLanguage(), cash({ operation: "access" }), shop()]);
+  if (access.state !== "ok") notFound();
+  const ko = language === "ko";
   return <>
     <h1>{ko ? "매출·입금" : "Sales & deposits"}</h1>
     {summary && <div className={styles.grid}>

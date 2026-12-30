@@ -11,12 +11,12 @@ export async function getMyPageSummary(): Promise<MyPageSummary | null> {
 
 	const supabase = await getSupabaseServerReadonlyClient();
 
-	// users
-	const { data: usersRows } = await supabase
-		.from("users")
-		.select("id, login_id, phone, contact_email, profile_revision")
-		.eq("id", member.userId)
-		.limit(1);
+	const [{ data: usersRows }, { data: profileRows, error }] = await Promise.all([
+		supabase.from("users").select("id, login_id, phone, contact_email, profile_revision")
+			.eq("id", member.userId).limit(1),
+		supabase.from("user_profiles").select("real_name,zipcode,address1,address2")
+			.eq("user_id", member.userId).limit(1),
+	]);
 	const userRow = Array.isArray(usersRows) && usersRows.length === 1
 		? usersRows[0]
 		: null;
@@ -25,12 +25,6 @@ export async function getMyPageSummary(): Promise<MyPageSummary | null> {
 		return null;
 	}
 
-	// user_profiles
-	const { data: profileRows, error } = await supabase
-		.from("user_profiles")
-		.select("real_name,zipcode,address1,address2")
-		.eq("user_id", userRow.id)
-		.limit(1);
 	const profile = Array.isArray(profileRows) && profileRows.length === 1
 		? profileRows[0]
 		: null;

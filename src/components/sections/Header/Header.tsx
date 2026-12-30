@@ -49,7 +49,7 @@ export default function Header({ isLoggedIn, isAdmin }: { isLoggedIn: boolean; i
     <header className={styles.header} translate="no">
       <nav className={styles.nav} aria-label={ko ? "주 메뉴" : "Global navigation"}>
         <div className={styles.topRow}>
-          <Link href="/" className={styles.brand} onClick={handleMenuClose}>
+          <Link prefetch={isLoggedIn ? false : null} href="/" className={styles.brand} onClick={handleMenuClose}>
             TONYWANG
           </Link>
           <div className={styles.languages} role="group" aria-label={ko ? "언어" : "Language"}>
@@ -76,25 +76,25 @@ export default function Header({ isLoggedIn, isAdmin }: { isLoggedIn: boolean; i
           id="header-menu-row"
           className={`${styles.menuRow} ${isMenuOpen ? styles.menuRowOpen : ""}`}
         >
-          <Link href="/ourwork" className={styles.link} onClick={handleMenuClose}>
+          <Link prefetch={isLoggedIn ? false : null} href="/ourwork" className={styles.link} onClick={handleMenuClose}>
             {ko ? "연구 활동" : "Our Work"}
           </Link>
-          <Link href="/why" className={styles.link} onClick={handleMenuClose}>
+          <Link prefetch={isLoggedIn ? false : null} href="/why" className={styles.link} onClick={handleMenuClose}>
             {ko ? "왜?" : "WHY?"}
           </Link>
-          <Link href="/products" translate="no" className={styles.link} onClick={handleMenuClose}>
+          <Link prefetch={isLoggedIn ? false : null} href="/products" translate="no" className={styles.link} onClick={handleMenuClose}>
             NIGAJUN
           </Link>
-          <Link href="/board" className={styles.link} onClick={handleMenuClose}>
+          <Link prefetch={isLoggedIn ? false : null} href="/board" className={styles.link} onClick={handleMenuClose}>
             {ko ? "게시판" : "Board"}
           </Link>
           {!isLoggedIn ? (
-            <Link href={accountLink("/login", pathname)} className={styles.link} onClick={handleMenuClose}>
+            <Link prefetch={isLoggedIn ? false : null} href={accountLink("/login", pathname)} className={styles.link} onClick={handleMenuClose}>
               {ko ? "로그인" : "Login"}
             </Link>
           ) : (
             <>
-              <Link href="/mypage" className={styles.link} onClick={handleMenuClose}>
+              <Link prefetch={isLoggedIn ? false : null} href="/mypage" className={styles.link} onClick={handleMenuClose}>
                 {ko ? "마이페이지" : "My Page"}
               </Link>
               <button

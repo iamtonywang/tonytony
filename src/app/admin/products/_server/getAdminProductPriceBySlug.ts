@@ -1,11 +1,10 @@
 import "server-only";
 import { getAdminSession } from "@/app/admin/_server/getAdminSession";
-import { getMemberSession } from "@/lib/memberSession";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export async function getAdminProductPriceBySlug(slug: string) {
-  const member = await getMemberSession();
-  if (!member.authenticated || !(await getAdminSession()).isAdmin) return null;
+  const member = await getAdminSession();
+  if (!member.isAdmin) return null;
   try {
     const { data, error } = await getSupabaseAdminClient().rpc("admin_price_revision_v1", {
       p_actor: String(member.userId), p_slug: slug, p_expected: null,

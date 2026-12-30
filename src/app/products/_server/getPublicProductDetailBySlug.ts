@@ -19,16 +19,19 @@ export async function getPublicProductDetailBySlug(
   slug: string,
 ): Promise<ProductMinimal | null> {
   const supabase = getSupabasePublicClient();
-  const { data, error } = await supabase
-    .from('products')
-    .select(
-      'id::text, slug, product_name, short_description, product_status, is_visible',
-    )
-    .eq('slug', slug)
-    .eq('is_visible', true)
-    .in('product_status', ['active', 'sold_out'])
-    .limit(1)
-    .maybeSingle();
+  const [{ data, error }, available] = await Promise.all([
+    supabase
+      .from('products')
+      .select(
+        'id::text, slug, product_name, short_description, product_status, is_visible',
+      )
+      .eq('slug', slug)
+      .eq('is_visible', true)
+      .in('product_status', ['active', 'sold_out'])
+      .limit(1)
+      .maybeSingle(),
+    saleAvailability(),
+  ]);
 
   if (error) {
     console.error(`Failed to load public product detail: ${error.message}`);
@@ -42,15 +45,14 @@ export async function getPublicProductDetailBySlug(
   const base = mapProductRowToMinimal(row);
 
   // Reuse the checkout price, expiry, currency and duplicate checks.
-  const [item, available] = await Promise.all([
-    base.productStatus === "active" ? purchaseProduct(slug).catch(() => null) : null,
-    saleAvailability(),
-  ]);
+  const item = base.productStatus === "active" && available.has(slug)
+    ? await purchaseProduct(slug).catch(() => null)
+    : null;
   const same = item && row.id === item.offer.productId && row.product_name === item.offer.name;
   const canBuy = !!same && matchesSale(available.get(slug), item.offer);
   const finalPriceAmount = canBuy ? item.product.finalPriceAmount : null;
   return {
-    ...withMergedExtras(base, { finalPriceAmount, heroImageUrl: null }),
+      ...withMergedExtras(base, { finalPriceAmount, heroImageUrl: null }),
     canBuy,
   };
 }

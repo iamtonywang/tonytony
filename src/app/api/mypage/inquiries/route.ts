@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly";
 import { getMemberSession } from "@/lib/memberSession";
@@ -11,7 +11,7 @@ type InquiryItem = {
   answeredAt: string | null;
 };
 
-export async function GET(_req: NextRequest) {
+export async function GET() {
   const member = await getMemberSession();
   if (!member.authenticated || !member.loginId) {
     return NextResponse.json({ ok: false, items: [], message: "Unauthorized" }, { status: 401 });

@@ -40,26 +40,20 @@ export async function getPurchaseUserDefaults(): Promise<Defaults> {
 
   const supabase = await getSupabaseServerReadonlyClient();
 
-  // Load own users row (RLS should permit own row selection)
-  const { data: usersRows } = await supabase
-    .from("users")
-    .select("id, phone, contact_email")
-    .eq("id", member.userId)
-    .limit(1);
+  const [{ data: usersRows }, { data: profileRows, error: profileError }] = await Promise.all([
+    supabase.from("users").select("id, phone, contact_email")
+      .eq("id", member.userId).limit(1),
+    supabase.from("user_profiles").select("real_name, zipcode, address1, address2")
+      .eq("user_id", member.userId).limit(1),
+  ]);
   const userRow = Array.isArray(usersRows) && usersRows.length === 1 ? usersRows[0] as {
     id: number;
     phone: string | null;
     contact_email: string | null;
   } : null;
 
-  // Load profile by users.id when present
   let profile: ProfileRow | null = null;
-  if (userRow && typeof userRow.id === "number") {
-    const { data: profileRows, error: profileError } = await supabase
-      .from("user_profiles")
-      .select("real_name, zipcode, address1, address2")
-      .eq("user_id", userRow.id)
-      .limit(1);
+  if (userRow && userRow.id === member.userId) {
     if (profileError) throw Error("profile_unavailable");
     profile = Array.isArray(profileRows) && profileRows.length === 1 ? (profileRows[0] as ProfileRow) : null;
   }

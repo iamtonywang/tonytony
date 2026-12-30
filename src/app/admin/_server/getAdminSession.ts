@@ -5,14 +5,15 @@ import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly"
 
 export type AdminSession = {
   authenticated: boolean;
-  isAdmin: boolean;
-  adminRole: string | null;
   loginId: string | null;
-};
+} & (
+  | { isAdmin: false; adminRole: null }
+  | { isAdmin: true; adminRole: "super_admin"; userId: number }
+);
 
 export const getAdminSession = cache(async (): Promise<AdminSession> => {
   const { authenticated, loginId, userId } = await getMemberSession();
-  const denied = { authenticated, loginId, isAdmin: false, adminRole: null };
+  const denied: AdminSession = { authenticated, loginId, isAdmin: false, adminRole: null };
   if (!authenticated) return denied;
   try {
     const db = await getSupabaseServerReadonlyClient();
@@ -25,7 +26,8 @@ export const getAdminSession = cache(async (): Promise<AdminSession> => {
       .maybeSingle();
     if (error || data?.admin_status !== "active" ||
         data.admin_role !== "super_admin") return denied;
-    return { authenticated, loginId, isAdmin: true, adminRole: data.admin_role };
+    // Bind staff RPCs to the member verified in this request, including route handlers.
+    return { authenticated, loginId, userId, isAdmin: true, adminRole: data.admin_role };
   } catch {
     return denied;
   }

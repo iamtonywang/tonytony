@@ -142,7 +142,11 @@ export default function Nigajun77View({ product }: Props) {
       <SignatureLine />
 
       <section className={styles.purchaseSection} id="purchase-info" aria-labelledby="purchase-info-link">
-        <img
+        <Image
+          width={1200}
+          height={1200}
+          sizes="(max-width: 480px) 43vw, 205px"
+          loading="lazy"
           src="/landing-assets/nigajun-77-product-jar.webp"
           alt=""
           className={styles.jarImage}

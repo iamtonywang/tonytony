@@ -154,7 +154,11 @@ export default function Nigajun55View({ product }: Props) {
           <Copy en="A gentle feminine cleanser powered by a unique Mixed Protein Complex for fresh, hydrated, and comfortably balanced skin." ko="혼합 단백질 복합체를 담아 산뜻하고 촉촉한 균형을 돕는 순한 여성 청결제입니다." />
         </p>
 
-        <img
+        <Image
+          width={869}
+          height={691}
+          sizes="(max-width: 480px) 43vw, 304px"
+          loading="lazy"
           src="/landing-assets/nigajun-55-product-capsule-v2.webp"
           alt=""
           className={styles.productCapsuleImage}

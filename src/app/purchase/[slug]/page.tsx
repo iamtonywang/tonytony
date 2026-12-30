@@ -16,10 +16,9 @@ export const dynamic = "force-dynamic";
 
 export default async function PurchasePage({ params }: PurchasePageProps) {
   const { slug } = await params;
-  const [aggregateData, available] = await Promise.all([
-    getPurchasePageData(slug).catch(() => null),
-    saleAvailability(),
-  ]);
+  const available = await saleAvailability();
+  if (!available.has(slug)) return <UnavailablePurchase slug={slug} />;
+  const aggregateData = await getPurchasePageData(slug).catch(() => null);
   if (!aggregateData || !matchesSale(available.get(slug), aggregateData.offer)) {
     return <UnavailablePurchase slug={slug} />;
   }

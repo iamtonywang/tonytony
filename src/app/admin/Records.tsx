@@ -45,7 +45,7 @@ function Fields({ area, d }: { area: Area; d: Detail }) {
     </> : <>
       <p>{ko ? "주문번호" : "Order number"} {d.number}</p>
       {d.number && d.shipping!==null && /^ORD-[0-9]{13}-[A-Z0-9]{6}$/.test(d.number) &&
-        <Link href={"/admin/fulfillment?order="+encodeURIComponent(d.number)}>{ko ? "배송·취소·반품 처리 →" : "Manage shipping, cancellations and returns →"}</Link>}
+        <Link prefetch={false} href={"/admin/fulfillment?order="+encodeURIComponent(d.number)}>{ko ? "배송·취소·반품 처리 →" : "Manage shipping, cancellations and returns →"}</Link>}
       {area === "orders" ? <>
         {d.shipping === null && <p>{ko ? "이전 주문 · 조회 전용입니다. 기존 결제 및 환불 내역을 대조해 문의를 처리하세요." : "Legacy order. Review the original payment and refund history when handling inquiries. This record is read-only."}</p>}
         <p>{ko ? "주문" : "Orders"} {date(d.ordered)} {ko ? "· 결제 상태" : "· Payment status"} {d.payment && label(d.payment)}</p>
@@ -94,12 +94,12 @@ export default function Records({ area }: { area: Area }) {
     finally { setBusy(false); }
   }
   return <main className={styles.main}>
-    <Link href="/admin">{ko ? "← 관리자 홈" : "← Dashboard"}</Link>
+    <Link prefetch={false} href="/admin">{ko ? "← 관리자 홈" : "← Dashboard"}</Link>
     <div className={styles.bar}>
       <h1>{titles[area]} {ko ? "조회" : "Records"}</h1>
       <button disabled={busy} onClick={() => load(page)}>{ko ? "새로고침" : "Refresh"}</button>
     </div>
-    {area!=="users" && <Link href="/admin/fulfillment">{ko ? "배송·취소·반품 처리 목록 →" : "Manage shipments, cancellations and returns →"}</Link>}
+    {area!=="users" && <Link prefetch={false} href="/admin/fulfillment">{ko ? "배송·취소·반품 처리 목록 →" : "Manage shipments, cancellations and returns →"}</Link>}
     <p role="status">{notice || (busy || !list ? (ko ? "조회 중입니다." : "Loading…") : !list.items.length ? (ko ? "표시할 내역이 없습니다." : "No records to display.") :
       (ko ? "한 페이지에 최대 20건 · 한국 시간 기준" : "Up to 20 records per page · Korean Standard Time"))}</p>
     {list?.items.map(row => <article key={row.id}>

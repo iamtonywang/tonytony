@@ -1,7 +1,7 @@
 import { requireDatabaseTarget } from "./target";
 import 'server-only';
 
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 
 /**
@@ -28,7 +28,7 @@ export async function getSupabaseServerReadonlyClient() {
 			},
 			// Readonly adapter: this path never performs auth recovery or cookie cleanup.
 			// Invalid token cleanup is handled in proxy flow.
-			setAll(_cookiesToSet: Array<{ name: string; value: string; options: CookieOptions }>) {
+			setAll() {
 				// no-op
 			},
 		},

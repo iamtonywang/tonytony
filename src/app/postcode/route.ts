@@ -2,7 +2,7 @@
 function page(ko: boolean) { return `<!doctype html><html lang="${ko ? "ko" : "en"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${ko ? "우편번호 찾기 · TONY WANG" : "Find postcode · TONY WANG"}</title>
-<style>body{margin:0;font:16px/1.5 system-ui;background:#5f5f5f;color:#fff}main{display:flex;flex-direction:column;height:100vh;height:100dvh}p{margin:12px}#mount{flex:1;min-height:0}</style></head>
+<style>@font-face{font-family:'El Messiri';src:url('/fonts/el-messiri-latin-v25.woff2') format('woff2');font-weight:400 700;font-display:swap}body{margin:0;font:16px/1.5 'El Messiri',sans-serif;background:#5f5f5f;color:#fff}main{display:flex;flex-direction:column;height:100vh;height:100dvh}p{margin:12px}#mount{flex:1;min-height:0}</style></head>
 <body><main><p role="status" id="status">${ko ? "우편번호 검색을 준비하고 있습니다." : "Preparing address search."}</p><div id="mount"></div></main>
 <script>
 (() => {
@@ -53,7 +53,7 @@ export function GET(request: Request) {
   const nonce = crypto.randomUUID().replaceAll("-", "");
   const policy = [
     "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'",
-    "connect-src 'none'", "object-src 'none'", "worker-src 'none'",
+    "font-src 'self'", "connect-src 'none'", "object-src 'none'", "worker-src 'none'",
     "script-src 'nonce-" + nonce + "' https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js",
     "frame-src https://postcode.map.kakao.com", "style-src 'unsafe-inline'", "upgrade-insecure-requests"
   ].join("; ");

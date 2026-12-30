@@ -61,7 +61,7 @@ export default function Moderation({ kinds }: { kinds: Kind[] }) {
   }
 
   return <main className={styles.box}>
-    <Link href="/admin">{ko ? "← 관리자 홈" : "← Dashboard"}</Link>
+    <Link prefetch={false} href="/admin">{ko ? "← 관리자 홈" : "← Dashboard"}</Link>
     <h1>{ko ? "통합 게시판 관리" : "Board management"}</h1>
     <div className={styles.bar}>
       {kinds.map(k => <button key={k} disabled={busy} aria-pressed={kind === k}

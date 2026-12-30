@@ -99,3 +99,34 @@ test("profile rejects stale or duplicate writes and suppresses DB details", asyn
     assert.doesNotMatch(await response.text(), /sensitive/);
   }
 });
+
+test("parallel profile reads remain scoped to the member and fail closed for address edits", async () => {
+  for (const failed of [false, true]) {
+    const queried = [];
+    const db = { from(table) {
+      return {
+        select() { return this; },
+        eq(field, id) {
+          assert.equal(field, table === "users" ? "id" : "user_id");
+          assert.equal(id, 7);
+          return this;
+        },
+        limit() {
+          queried.push(table);
+          return Promise.resolve().then(() => {
+            assert.equal(queried.length, 2);
+            if (table === "users") return { data: [{ id: 7, login_id: "buyer", profile_revision: 5 }] };
+            return failed ? { data: null, error: Error("unavailable") } : { data: [{ address1: "example" }] };
+          });
+        },
+      };
+    }};
+    const { getMyPageSummary } = load("app/mypage/_server/getMyPageSummary", {
+      "@/lib/memberSession": { getMemberSession: () => ({ authenticated: true, loginId: "buyer", userId: 7 }) },
+      "@/lib/supabase/server-readonly": { getSupabaseServerReadonlyClient: () => db },
+    });
+    const summary = await getMyPageSummary();
+    assert.equal(summary.revision, failed ? null : 5);
+    assert.equal(summary.address1, failed ? null : "example");
+  }
+});

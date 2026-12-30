@@ -14,7 +14,7 @@ export default async function ProductPrice({ params }: { params: Promise<{ slug:
   const price = await getAdminProductPriceBySlug(slug);
   return (
     <main style={{ maxWidth: 540, margin: "32px auto", padding: 20 }}>
-      <Link href="/admin/products">{ko ? "← 상품 목록" : "← Products"}</Link>
+      <Link prefetch={false} href="/admin/products">{ko ? "← 상품 목록" : "← Products"}</Link>
       <h1 style={{ marginBlock: 24 }}>{slug.toUpperCase()} {ko ? "가격 관리" : "Pricing"}</h1>
       {price?.state === "editable" ?
         <PriceForm key={price.id} slug={slug} expected={price.id} base={price.base} discount={price.discount} /> :

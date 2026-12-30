@@ -3,7 +3,6 @@
   margin: 0 auto;
   padding: clamp(32px, 6vw, 68px) clamp(16px, 4vw, 36px) 72px;
   color: #fff;
-  font-family: "NanumSquare", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   line-height: 1.8;
   font-size: 1rem;
   word-break: keep-all;
