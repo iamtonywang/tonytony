@@ -758,6 +758,7 @@ function isolationFixture(overrides = {}) {
   const calls = [];
   const create = (url,key) => { calls.push([url,key]); return {}; };
   const mocks = {
+    "@/lib/analytics": {}, "@/lib/analyticsServer": {},
     "server-only": {}, "@/lib/idleSession": {}, "@supabase/ssr": {createServerClient:create},
     "@supabase/supabase-js": {createClient:create}, "next/headers":{cookies:async()=>({})},
     "next/server": {NextResponse:class extends Response { static next() { return new Response(); } }}, "@/lib/metrics/kstDate":{},

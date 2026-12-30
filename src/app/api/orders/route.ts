@@ -1,4 +1,5 @@
 import { getMemberSession } from "@/lib/memberSession";
+import { noteConversion } from "@/lib/analyticsServer";
 import { orderCreationEnabled } from "@/lib/checkoutAccess";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { cents, validId } from "@/lib/purchaseProduct";
@@ -106,6 +107,7 @@ export async function POST(req: Request) {
     }
     if (action !== "quote" && data.state === "committed" && typeof data.orderNumber === "string" &&
         /^ORD-\d{13}-[0-9A-Z]{6}$/.test(data.orderNumber)) {
+      if (action === "submit") noteConversion(req, { member: member.userId, key });
       return Response.json({ ok: true, state: "committed", orderNumber: data.orderNumber });
     }
     return unavailable();

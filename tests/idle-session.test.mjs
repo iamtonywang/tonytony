@@ -34,6 +34,7 @@ async function request({ path = activity, value = stamp(now - 1000), sid = "sid"
   action = "check", site = "same-origin", age = "0", refresh = false } = {}) {
   let revoked = false;
   const { proxy } = load("src/proxy.ts", {
+    "@/lib/analytics": {}, "@/lib/analyticsServer": {},
     "next/server": next, "@/lib/idleSession": idle, "@/lib/metrics/kstDate": {},
     "@/lib/supabase/target": { databaseTarget: target },
     "@supabase/ssr": { createServerClient: (_, __, { cookies }) => ({ auth: {
@@ -103,7 +104,7 @@ test("visible trusted input renews, passive tab resume checks, expired tab redir
     location: { replace: href => { destination = href; } } };
   const { default: component } = load("src/components/IdleSession.tsx", {
     react: { useEffect: f => { cleanup = f(); } },
-  }, { window, document: window, fetch: async (_, { headers }) => {
+  }, { window, document: window, Date: { now: () => now }, fetch: async (_, { headers }) => {
     actions.push(headers["x-idle-action"]);
     return Response.json({ remaining: 1800000 }, { status });
   } });

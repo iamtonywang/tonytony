@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { IDLE_COOKIE, readIdle } from "@/lib/idleSession";
 import IdleSession from "@/components/IdleSession";
+import AnalyticsChoice from "@/components/AnalyticsChoice";
+import { analyticsLive } from "@/lib/analytics";
 import Header from "@/components/sections/Header";
 import Footer from "@/components/sections/Footer";
 import { getHeaderSession } from "@/components/sections/Header/_server/getHeaderSession";
@@ -39,6 +41,7 @@ export default async function RootLayout({
         <Header {...headerSession} />
         <main>{children}</main>
         <Footer />
+        {analyticsLive() && <AnalyticsChoice />}
         </LanguageProvider>
       </body>
     </html>

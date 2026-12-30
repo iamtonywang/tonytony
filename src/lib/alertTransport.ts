@@ -1,0 +1,121 @@
+import "server-only";
+import { createECDH, ECDH } from "node:crypto";
+import { generateRequestDetails } from "web-push";
+
+type Subscription = { endpoint: string; keys: { auth: string; p256dh: string } };
+type Alert = {
+  channel: "email" | "push";
+  subscription?: Subscription;
+  id: string;
+  title: string;
+  body: string;
+};
+type Result = "sent" | "retry" | "gone" | "failed" | "unconfigured";
+
+const owner = "heytonywang@gmail.com";
+const inbox = "https://www.iamtonywang.com/admin/alerts";
+const pushHosts = new Set(["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"]);
+const curve = "prime256v1";
+
+function canonicalKey(value: unknown, size: number): value is string {
+  if (typeof value !== "string" || value.length !== Math.ceil(size * 4 / 3)) return false;
+  const bytes = Buffer.from(value, "base64url");
+  return bytes.length === size && bytes.toString("base64url") === value;
+}
+
+export function validSubscription(input: unknown): input is Subscription {
+  if (!input || typeof input !== "object") return false;
+  const { endpoint, keys } = input as Partial<Subscription>;
+  if (typeof endpoint !== "string" || endpoint.length > 2048 ||
+      !/^https:\/\/[a-z0-9.-]+\/[^\s#\\]+$/.test(endpoint) ||
+      !canonicalKey(keys?.auth, 16) || !canonicalKey(keys.p256dh, 65)) return false;
+  try {
+    const url = new URL(endpoint);
+    if (url.href !== endpoint || url.pathname === "/" ||
+        !(pushHosts.has(url.hostname) || /^(?:[a-z0-9-]{1,63}\.)+notify\.windows\.com$/.test(url.hostname))) return false;
+    const point = Buffer.from(keys.p256dh, "base64url");
+    return point[0] === 4 && point.equals(ECDH.convertKey(point, curve) as Buffer);
+  } catch {
+    return false;
+  }
+}
+
+function vapid() {
+  const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey } = process.env;
+  if (!canonicalKey(publicKey, 65) || !canonicalKey(privateKey, 32)) return null;
+  try {
+    const pair = createECDH(curve);
+    pair.setPrivateKey(Buffer.from(privateKey, "base64url"));
+    if (pair.getPublicKey().toString("base64url") !== publicKey) return null;
+    return { subject: "mailto:" + owner, publicKey, privateKey };
+  } catch {
+    return null;
+  }
+}
+
+function emailConfig() {
+  const { RESEND_API_KEY: key, ALERT_FROM: from } = process.env;
+  if (!key || !/^re_[A-Za-z0-9_-]+$/.test(key) || !from || from.length > 320 ||
+      /[\r\n]/.test(from)) return null;
+  const address = from.match(/^[^<>]+<([^<>]+)>$/)?.[1] ?? from;
+  return /^[^\s<>,@]+@[^\s<>,@]+\.[^\s<>,@]+$/.test(address) ? { key, from } : null;
+}
+
+export const pushReady = () => !!vapid();
+export const emailReady = () => !!emailConfig();
+
+export async function sendAlert(job: Alert): Promise<Result> {
+  const { id, title, body, channel, subscription } = job;
+  if (typeof id !== "string" || !/^[a-zA-Z0-9_.:-]{1,128}$/.test(id) ||
+      typeof title !== "string" || !title || /[\r\n]/.test(title) ||
+      typeof body !== "string" || !body) return "failed";
+  let endpoint: string;
+  let headers: Headers;
+  let payload: BodyInit;
+  if (channel === "email") {
+    const sender = emailConfig();
+    if (!sender) return "unconfigured";
+    endpoint = "https://api.resend.com/emails";
+    headers = new Headers({
+      Authorization: "Bearer " + sender.key,
+      "Content-Type": "application/json",
+      "Idempotency-Key": "tonytony-alert/" + id,
+    });
+    payload = JSON.stringify({ from: sender.from, to: [owner], subject: title, text: body + "\n\n" + inbox });
+  } else if (channel === "push") {
+    const vapidDetails = vapid();
+    if (!vapidDetails) return "unconfigured";
+    if (!validSubscription(subscription)) return "failed";
+    endpoint = subscription.endpoint;
+    try {
+      const details = generateRequestDetails(subscription, JSON.stringify({ title, body, id }), {
+        vapidDetails, TTL: 3600, contentEncoding: "aes128gcm",
+      });
+      headers = new Headers();
+      for (const [name, value] of Object.entries(details.headers)) headers.set(name, String(value));
+      payload = new Uint8Array(details.body);
+    } catch {
+      return "failed";
+    }
+  } else return "failed";
+
+  // Use a wall-clock deadline and forbid redirects even after the URL passed validation.
+  // Never return provider bodies, credentials or subscription URLs to the worker.
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST", headers, body: payload, cache: "no-store",
+      redirect: "error", signal: AbortSignal.timeout(5000),
+    });
+    if (channel === "email" && (res.ok || res.status === 409)) {
+      const result = await res.json();
+      if (res.status === 409) return result?.name === "concurrent_idempotent_requests" ? "retry" : "failed";
+      return typeof result?.id === "string" && result.id ? "sent" : "retry";
+    }
+    await res.body?.cancel();
+    if (res.ok) return "sent";
+    if (channel === "push" && (res.status === 404 || res.status === 410)) return "gone";
+    return res.status === 408 || res.status === 429 || res.status >= 500 ? "retry" : "failed";
+  } catch {
+    return "retry";
+  }
+}

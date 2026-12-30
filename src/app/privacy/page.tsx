@@ -34,6 +34,8 @@ export default async function PrivacyPage() {
       </section>
       <section id="storage">
         <h2>2. Cookies and visits</h2>
+        <p>Additional traffic statistics count page and product views by day, referring channel, campaign medium, approximate country and device class. These counters do not store full URLs, IP addresses, advertising IDs or browser identifiers.</p>
+        <p>Optional traffic attribution uses <code>tonytony_source_v1</code> for 30 minutes to remember a channel category. If you agree, we count sign-ups by channel and associate the category with an order reference to measure approvals and refunds. The association is kept with the order record. Declining does not affect shopping. Use the setting below the footer to stop future attribution. You may contact us about earlier associations.</p>
         <p>We use authentication cookies to keep you signed in and a separate cookie for visit statistics. Visit records include the date, time, sign-in status and either a member identifier when signed in or a visitor identifier when signed out.</p>
         <p>When you switch languages, the <code>store_language</code> cookie remembers your English or Korean preference for up to 365 days.</p>
         <p>The statistics cookie, <code>tonytony_visitor_token</code>, lasts up to 400 days from issue. This duration applies only to the browser cookie. We are still confirming how long the server retains visit records.</p>
@@ -103,6 +105,8 @@ export default async function PrivacyPage() {
       </section>
       <section id="storage">
         <h2>2. 쿠키와 방문 기록</h2>
+        <p>추가 유입 통계는 날짜, 유입 채널, 캠페인 유형, 추정 국가와 기기 유형별로 화면·상품 조회수를 집계합니다. 이 집계표에는 전체 주소, IP 주소, 광고 식별자나 브라우저 식별자를 저장하지 않습니다.</p>
+        <p>선택 사항인 유입 경로 분석에 동의하면 <code>tonytony_source_v1</code> 쿠키에 채널 분류를 30분간 저장합니다. 가입은 채널별 건수만 세고, 주문은 승인액과 환불액 분석을 위해 주문 식별값에 채널을 연결해 해당 주문 기록과 함께 보관합니다. 거절해도 구매할 수 있으며 하단의 유입 경로 분석 설정에서 이후 연결을 중단할 수 있습니다. 이전 연결 정보는 개인정보 담당자에게 문의해 주세요.</p>
         <p>로그인 유지를 위한 인증 쿠키와 방문 통계를 위한 별도의 쿠키를 사용합니다. 방문 기록에는 날짜와 시각, 로그인 여부, 로그인한 경우 회원 식별값, 비로그인 상태에서는 방문 식별값이 사용됩니다.</p>
         <p>언어를 전환하면 <code>store_language</code> 쿠키에 선택한 한국어 또는 영어 설정을 최대 365일 동안 저장합니다.</p>
         <p>방문 통계 쿠키의 이름은 <code>tonytony_visitor_token</code>이며 유효기간은 발급일부터 최대 400일입니다. 이 기간은 브라우저의 쿠키에만 적용됩니다. 방문 기록의 서버 보관기간은 확인 중입니다.</p>

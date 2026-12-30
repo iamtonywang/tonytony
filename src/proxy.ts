@@ -1,4 +1,6 @@
 import { databaseTarget } from "@/lib/supabase/target";
+import { classifySource, viewData } from "@/lib/analytics";
+import { noteView } from "@/lib/analyticsServer";
 import { clearIdle, IDLE_COOKIE, IDLE_MS, readIdle, sessionTag, writeIdle } from "@/lib/idleSession";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
@@ -282,6 +284,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 	}
 
 	if (shouldRecordVisit) {
+		if (process.env.VERCEL_ENV === "production" && request.nextUrl.origin === "https://www.iamtonywang.com") {
+			const source = classifySource(request.nextUrl.searchParams, request.headers.get("referer"));
+			event.waitUntil(noteView(viewData(request.headers, pathname, source)));
+		}
 		let visitDateStr: string;
 		try {
 			visitDateStr = getKstDateString();

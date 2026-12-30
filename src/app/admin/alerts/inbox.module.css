@@ -1,0 +1,10 @@
+.bar,.actions {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar {justify-content:space-between}
+.panel,.item {border:1px solid #ffffff60;padding:16px;border-radius:8px;margin:12px 0}
+.panel summary {cursor:pointer}
+.panel p,.actions,.meta {margin-top:8px}
+.item[data-new=true] {border-left:4px solid #ffe7b0;background:#ffffff0a}
+.meta {font-size:14px;line-height:1.65}
+.item a {color:inherit; text-underline-offset:4px}
+.item time {font-size:14px}
+@media(max-width:540px){.item,.panel{padding:12px}.actions button{flex:1 1 135px}}

@@ -1,0 +1,58 @@
+import { getAdminSession } from "@/app/admin/_server/getAdminSession";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { validSubscription, pushReady, emailReady } from "@/lib/alertTransport";
+
+const reply = (status:number, data: object = {ok:false}) =>
+  Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
+const id = (x:unknown) => typeof x === "string" && /^[1-9]\d{0,18}$/.test(x);
+export async function POST(req: Request) {
+  const origin = new URL(req.url).origin;
+  if (req.headers.get("origin") !== origin || req.headers.get("sec-fetch-site")==="cross-site" ||
+      !req.headers.get("content-type")?.startsWith("application/json")) return reply(403);
+  const owner = await getAdminSession();
+  if (!owner.isAdmin) return reply(403);
+  if (Number(req.headers.get("content-length"))>5000) return reply(413);
+  const body = await req.json().catch(()=>null);
+  if (!body || typeof body.action !== "string") return reply(400);
+  const {action} = body;
+  let data: Record<string,unknown> = {};
+  switch(action) {
+    case "count": break;
+    case "list":
+      if (body.before !== undefined) {
+        if (!id(body.before)) return reply(400);
+        data = {before:body.before};
+      }
+      break;
+    case "read":
+      if (body.all === true) { data={all:true};break; }
+      if (!id(body.id)) return reply(400);
+      data={id:body.id};break;
+    case "retry":
+    case "unsubscribe":
+      if (!id(body.id)) return reply(400);
+      data={id:body.id};break;
+    case "subscribe": {
+      const sub = body.subscription;
+      if (!pushReady() || !validSubscription(sub)) return reply(400);
+      data={endpoint:sub.endpoint,auth:sub.keys.auth,p256dh:sub.keys.p256dh};break;
+    }
+    case "settings":
+      if (typeof body.email!=="boolean" || typeof body.push!=="boolean" ||
+          (body.email&&!emailReady()) || (body.push&&!pushReady())) return reply(400);
+      data={push:body.push,email:body.email};break;
+    default:return reply(400);
+  }
+  try {
+    const db=getSupabaseAdminClient();
+    const {data:result,error}=await db.rpc("alert_admin_v1",{p_actor:owner.userId,p_action:action,p_data:data});
+    if(error || !result) return reply(503);
+    if(!result.ok) return reply(result.code==="denied"?403:result.code==="missing"?404:result.code==="invalid"?400:503);
+    if(action==="count") return reply(200,{ok:true,unread:result.unread});
+    if(action!=="list") return reply(200,{ok:true,id:result.id});
+    const {items,unread,more,settings,devices,pending,failed}=result;
+    return reply(200,{ok:true,items,unread,more,settings,pending,failed,
+      devices:devices.map(({id,time}:{id:string;time:string})=>({id,time})),
+      key:pushReady()?process.env.VAPID_PUBLIC_KEY:null,emailReady:emailReady()});
+  } catch { return reply(503); }
+}

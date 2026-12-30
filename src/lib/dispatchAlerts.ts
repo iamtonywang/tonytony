@@ -1,0 +1,35 @@
+import "server-only";
+import {events,type Kind} from "@/lib/alerts";
+import {sendAlert} from "@/lib/alertTransport";
+import {getSupabaseAdminClient} from "@/lib/supabase/admin";
+
+type Job={id:string;token:string;kind:Kind;channel:"email"|"push";device?:{endpoint:string;auth:string;p256dh:string}};
+export async function dispatch(request: Request) {
+  const reply=(status:number)=>new Response(null,{status,headers:{"Cache-Control":"no-store"}});
+  if(process.env.VERCEL_ENV!=="production" || new URL(request.url).origin!=="https://www.iamtonywang.com") return reply(404);
+  const ticket=request.headers.get("x-alert-ticket");
+  if(!ticket || !/^[0-9a-f]{64}$/.test(ticket))return reply(403);
+  try{
+    const db=getSupabaseAdminClient();
+    const check=await db.rpc("consume_alert_ticket_v1",{p_ticket:ticket});
+    if(check.error)return reply(503);
+    if(check.data!==true)return reply(403);
+    const batch=await db.rpc("alert_worker_v1",{p_action:"claim",p_data:{limit:10}});
+    if(batch.error||!batch.data?.ok||!Array.isArray(batch.data.items))return reply(503);
+    const jobs:Job[]=batch.data.items;
+    // A lease survives a failed acknowledgement. Stable ids de-duplicate retries.
+    const outcomes=await Promise.allSettled(jobs.map(async job=>{
+      const d=job.device;
+      const result=Object.hasOwn(events,job.kind) ? await sendAlert({
+        id:String(job.id),channel:job.channel,
+        title:"TONYWANG · "+events[job.kind][1],
+        body:"관리자 알림센터에서 확인하세요. "+events[job.kind][0],
+        subscription:d?{endpoint:d.endpoint,keys:{auth:d.auth,p256dh:d.p256dh}}:undefined
+      }) : "failed";
+      const done=await db.rpc("alert_worker_v1",{p_action:"finish",p_data:{id:job.id,token:job.token,
+        result:result==="unconfigured"?"failed":result}});
+      if(done.error||!done.data?.ok)throw new Error("ack");
+    }));
+    return reply(outcomes.some(r=>r.status==="rejected")?503:204);
+  }catch{return reply(503);}
+}

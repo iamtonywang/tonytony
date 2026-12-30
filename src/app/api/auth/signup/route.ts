@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { beginIdle } from "@/lib/idleSession";
+import { noteConversion } from "@/lib/analyticsServer";
 
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -191,5 +192,6 @@ export async function POST(req: Request) {
 
   const response = NextResponse.json({ ok: true });
   if (data.session) beginIdle(response, data.session.access_token);
+  noteConversion(req);
   return response;
 }
