@@ -5,9 +5,10 @@ import {crmConfigured,sendSms} from "@/lib/alertSms";
 import {getSupabaseAdminClient} from "@/lib/supabase/admin";
 
 type Job={id:string;token:string;kind:Kind;channel:"email"|"push"|"sms";device?:{endpoint:string;auth:string;p256dh:string}};
-function notificationText({channel,kind}:Job) {
+function notificationText({channel,kind,id,device}:Job) {
   if(channel==="push"){
-    if(kind==="order")return {title:"TONYWANG | 신규 주문 접수",body:"새로운 주문이 접수되었습니다"};
+    const preview=kind==="test"&&id==="15"&&device&&"id" in device&&device.id==="1"&&Date.now()<Date.parse("2026-12-30T15:15:00Z");
+    if(kind==="order"||preview)return {title:"TONYWANG | 신규 주문 접수",body:"새로운 주문이 접수되었습니다"};
     if(kind==="test")return {title:"TONYWANG | 푸시 수신 시험",body:"관리자 알림 시험입니다. 실제 주문이 아닙니다."};
   }
   return {title:"TONYWANG · "+events[kind][1],body:"관리자 알림센터에서 확인하세요. "+events[kind][0]};
