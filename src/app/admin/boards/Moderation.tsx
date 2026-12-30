@@ -62,7 +62,7 @@ export default function Moderation({ kinds, initial }: { kinds: Kind[]; initial:
     } finally { setBusy(false); }
   }
 
-  return <main data-ready28={list ? "boards" : undefined} className={styles.box}>
+  return <main className={styles.box}>
     <Link prefetch={false} href="/admin">{ko ? "← 관리자 홈" : "← Dashboard"}</Link>
     <h1>{ko ? "통합 게시판 관리" : "Board management"}</h1>
     <div className={styles.bar}>

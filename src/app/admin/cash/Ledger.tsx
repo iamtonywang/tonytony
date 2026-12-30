@@ -62,7 +62,7 @@ export default function Ledger({ initial }: { initial: Report | null }) {
     await load(0,notice);
   }
   const more = report && Object.values(report).some(rows=>rows.length === 20);
-  return <main data-ready28={report ? "cash" : undefined} className={styles.main}>
+  return <main className={styles.main}>
     <h1>{ko ? "회사 입금 대조" : "Reconcile deposits"}</h1>
     <p>{ko ? "원화 기준입니다. 명세와 통장 자료를 각각 확인한 뒤 입력하세요. 등록한 원본은 덮어쓰지 않습니다." : "All amounts are in KRW. Check the statement and bank records separately before entering them. Existing records are preserved."}</p>
     <p>{ko ? "식별번호에는 영문, 숫자, - 또는 _ 만 사용하세요. 계좌번호와 개인정보는 입력하지 마세요." : "Use letters, numbers, hyphens or underscores in references. Never enter account numbers or personal information."}</p>

@@ -96,7 +96,7 @@ export default function Records({ area, initial }: { area: Area; initial: Listin
     catch (e) { setList(null); setNotice(e instanceof Error ? e.message : (ko ? "상세 조회 실패" : "Could not load details.")); }
     finally { setBusy(false); }
   }
-  return <main data-ready28={list ? area : undefined} className={styles.main}>
+  return <main className={styles.main}>
     <Link prefetch={false} href="/admin">{ko ? "← 관리자 홈" : "← Dashboard"}</Link>
     <div className={styles.bar}>
       <h1>{titles[area]} {ko ? "조회" : "Records"}</h1>

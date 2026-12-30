@@ -2,6 +2,9 @@
 .nav { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:6px; margin:0 0 32px; }
 .nav a,.card { color:inherit; border:1px solid #ffffff70; border-radius:8px; padding:12px; text-decoration:none; }
 .nav a { text-align:center; font-size:14px; }
+.nav a,.card { position:relative; }
+.progress:empty { display:none; }
+.progress:not(:empty) { position:absolute; inset:0; display:grid; place-items:center; background:#eae3d5; color:#1d1a16; border-radius:inherit; font-size:14px; pointer-events:none; }
 .nav a:hover,.nav a:focus-visible,.grid a:hover,.grid a:focus-visible { background:#eae3d5; color:#1d1a16; }
 .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:14px; margin:20px 0 32px; }
 .card { display:grid; gap:6px; padding:20px; background:transparent; }
