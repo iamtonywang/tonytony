@@ -1,3 +1,4 @@
+import {sendQueued} from "@/lib/otpQueue";
 import {sendOtp} from "@/lib/otpTransport";
 import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly";
 import {createHmac, randomInt, randomUUID} from "node:crypto";
@@ -35,7 +36,7 @@ export async function issue(req:Request,purpose:Purpose,subject:string,phone:str
   if(!pilot && !live) throw Error("OTP scope unavailable");
   const ip=req.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim();
   const url=process.env.OTP_RELAY_URL, token=process.env.OTP_RELAY_TOKEN;
-  if(!ip || !isIP(ip) || !url || !/^https:\/\/[a-z0-9.-]+(:8443)?\/v1\/otp$/.test(url) ||
+  if(!ip || !isIP(ip) || (pilot && (!url || !/^https:\/\/[a-z0-9.-]+(:8443)?\/v1\/otp$/.test(url))) ||
     !token || !/^[a-f0-9]{64}$/.test(token)) throw Error("OTP unavailable");
   const id=randomUUID(),code=randomInt(1000000).toString().padStart(6,"0");
   const db=getSupabaseAdminClient();
@@ -44,7 +45,7 @@ export async function issue(req:Request,purpose:Purpose,subject:string,phone:str
   if(gate.error) throw Error("OTP database");
   if(gate.data!==true) return NextResponse.json({ok:false},{status:429});
   const body=JSON.stringify({id,at:Date.now(),to:phone,code});
-  const accepted=await sendOtp(url,body,createHmac("sha256",token).update(body).digest("hex"));
+  const accepted=live ? await sendQueued(db,token,id,body) : await sendOtp(url!,body,createHmac("sha256",token).update(body).digest("hex"));
   if(!accepted) throw Error("OTP unavailable");
   const sent=await db.rpc("mobile_gate_v1",{op:"sent",...args});
   if(sent.error || sent.data!==true) throw Error("OTP expired");

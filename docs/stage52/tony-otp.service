@@ -15,12 +15,10 @@ StateDirectoryMode=0700
 UMask=0077
 EnvironmentFile=/etc/tony-otp/secrets.env
 Environment=OTP_RELAY_DB=/var/lib/tony-otp/claims.sqlite
-Environment=OTP_RELAY_CERT=%d/chain.pem
-Environment=OTP_RELAY_KEY=%d/key.pem
-LoadCredential=chain.pem:/etc/tony-otp/chain.pem
-LoadCredential=key.pem:/etc/tony-otp/key.pem
+
+
 UnsetEnvironment=NODE_OPTIONS NODE_PATH NODE_EXTRA_CA_CERTS NODE_TLS_REJECT_UNAUTHORIZED NODE_USE_ENV_PROXY HTTP_PROXY HTTPS_PROXY ALL_PROXY
-ExecStart=/usr/bin/node --dns-result-order=ipv4first /opt/tony-otp/otp-relay.mjs
+ExecStart=/usr/bin/node --dns-result-order=ipv4first /opt/tony-otp/worker.mjs
 Restart=on-failure
 RestartSec=15
 TimeoutStartSec=30
@@ -44,7 +42,6 @@ RestrictRealtime=yes
 RestrictNamespaces=yes
 LockPersonality=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
-SocketBindAllow=tcp:8443
 SocketBindDeny=any
 
 [Install]
