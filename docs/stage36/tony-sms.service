@@ -1,0 +1,49 @@
+[Unit]
+Description=TONYWANG single-instance SMS relay
+After=network-online.target time-sync.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=tony-sms
+Group=tony-sms
+WorkingDirectory=/opt/tony-sms
+StateDirectory=tony-sms
+StateDirectoryMode=0700
+UMask=0077
+LoadCredential=config.json:/etc/tony-sms/config.json
+LoadCredential=chain.pem:/etc/tony-sms/chain.pem
+LoadCredential=key.pem:/etc/tony-sms/key.pem
+UnsetEnvironment=NODE_OPTIONS NODE_PATH NODE_EXTRA_CA_CERTS NODE_TLS_REJECT_UNAUTHORIZED NODE_USE_ENV_PROXY HTTP_PROXY HTTPS_PROXY ALL_PROXY
+ExecStartPre=/usr/bin/node /opt/tony-sms/runtime.mjs --check
+ExecStart=/usr/bin/node --dns-result-order=ipv4first --import /opt/tony-sms/runtime.mjs /opt/tony-sms/relay.mjs
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=30
+TimeoutStopSec=20
+LimitCORE=0
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SocketBindAllow=tcp:8443
+SocketBindDeny=any
+
+[Install]
+WantedBy=multi-user.target

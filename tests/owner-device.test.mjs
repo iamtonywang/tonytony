@@ -42,7 +42,7 @@ function lab(){
     return Response.json({ok:true});
   };
   vm.runInNewContext(script,{exports:api,Error,AbortSignal,window,navigator,Notification,fetch,
-    sessionStorage,localStorage,atob,btoa,crypto,Date:{now:()=>state.now}});
+    sessionStorage,localStorage,atob,btoa,crypto,TextEncoder,Date:{now:()=>state.now}});
   return {api,calls,reg,localStorage,sessionStorage,state,navigator,Notification};
 }
 
@@ -101,6 +101,18 @@ test("no implicit re-enrollment after cancellation, ambiguous save, stale intent
     assert.equal(calls.filter(x=>x.action==="subscribe").length,before,scenario);
     assert.equal(state.subscriptions,1);
   }
+});
+
+test("a replaced browser subscription cannot inherit a saved device confirmation",async()=>{
+  const {api,reg,state,localStorage,calls}=lab();
+  const id=await api.saveDevice(reg,key);
+  localStorage.setItem("tonywang:push-device",id);
+  assert.equal((await api.inspectDevice(reg,key,active)).id,id);
+  assert.equal((await api.inspectDevice(reg,"wrong",active)).id,undefined);
+  for(const value of localStorage.data.values())assert.doesNotMatch(value,/private/);
+  state.sub={...state.sub,toJSON:()=>({endpoint:"changed",keys:{auth:"private-key"}})};
+  assert.equal((await api.inspectDevice(reg,key,active)).id,undefined);
+  assert.equal(calls.filter(c=>c.action==="subscribe").length,1);
 });
 
 test("diagnostics transmit only fixed codes, never a raw exception or subscription",()=>{

@@ -82,6 +82,18 @@ async function loadDevices() {
   }
 }
 
+// Bind the local device label to the subscription that was actually saved.
+// Keep only a digest, never the endpoint or key material.
+const proofKey="tonywang:push-proof-v1";
+async function proof(sub:PushSubscription){
+  const {endpoint,keys}=sub.toJSON();
+  const data=new TextEncoder().encode(JSON.stringify([endpoint,keys?.auth,keys?.p256dh]));
+  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256",data))));
+}
+export async function matchesRegistration(sub:PushSubscription,id:string){
+  try{return !!id&&localStorage.getItem(proofKey)===id+"."+await proof(sub);}
+  catch{return false;}
+}
 async function persist(sub:PushSubscription){
   let id:string;
   try {
@@ -93,6 +105,7 @@ async function persist(sub:PushSubscription){
     throw new Error("save");
   }
   if(!(await loadDevices()).some(device=>device.id===id))throw new Error("missing");
+  try{localStorage.setItem(proofKey,id+"."+await proof(sub));}catch{/* never infer a match on reload */}
   return id;
 }
 
@@ -106,9 +119,17 @@ export async function inspectDevice(reg:ServiceWorkerRegistration,key:string,act
     if(token&&pending()===token)cancelPending();
     throw new Error(error instanceof Error&&error.message==="timeout"?"subscription_timeout":"subscription");
   }
-  if(!token||!active())return {fresh:!sub};
   const oldKey=sub?.options.applicationServerKey;
   const sameKey=oldKey&&btoa(String.fromCharCode(...new Uint8Array(oldKey))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")===key;
+  if(!token||!active()){
+    if(sub&&sameKey&&pushPermission()==="granted"&&active()){
+      try{
+        const id=localStorage.getItem("tonywang:push-device")||"";
+        if(await matchesRegistration(sub,id))return {fresh:false,id};
+      }catch{/* no verified local record */}
+    }
+    return {fresh:!sub};
+  }
   if(!sub||!sameKey||pushPermission()!=="granted"){
     if(pending()===token)cancelPending();
     return {fresh:!sub};

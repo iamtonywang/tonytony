@@ -1,5 +1,5 @@
 import "server-only";
-import { createECDH, ECDH } from "node:crypto";
+import { createECDH, ECDH, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { generateRequestDetails } from "web-push";
 
 type Subscription = { endpoint: string; keys: { auth: string; p256dh: string } };
@@ -75,6 +75,36 @@ export const pushReady = () => !!vapid();
 export const emailReady = () => !!emailConfig();
 export const emailTestReady = () => !!emailConfig(true);
 
+// Independent capabilities for the two test events. No job or device ID in the receipt.
+const receiptLifetime = 600;
+function signReceipt(value: string, secret: string) {
+  return createHmac("sha256", secret).update("owner-push-test:v1:" + value).digest("hex");
+}
+
+function testReceipts() {
+  const secret = process.env.CRON_SECRET;
+  if (process.env.VERCEL_ENV !== "production" || !secret || secret.trim().length < 32) return;
+  const nonce = randomBytes(16).toString("hex");
+  const expires = Math.floor(Date.now() / 1000) + receiptLifetime;
+  const issue = (event: string) => {
+    const value = [event, nonce, expires].join(".");
+    return value + "." + signReceipt(value, secret);
+  };
+  return { shown: issue("shown"), clicked: issue("clicked") };
+}
+
+export function verifyPushReceipt(ticket: string) {
+  const secret = process.env.CRON_SECRET;
+  if (process.env.VERCEL_ENV !== "production" || !secret || secret.trim().length < 32) return null;
+  const match = /^(shown|clicked)\.([a-f0-9]{32})\.(\d{10})\.([a-f0-9]{64})$/.exec(ticket);
+  if (!match) return null;
+  const [, event, nonce, expires, signature] = match;
+  const now = Math.floor(Date.now() / 1000);
+  if (+expires <= now || +expires > now + receiptLifetime) return null;
+  const expected = signReceipt([event, nonce, expires].join("."), secret);
+  return timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(signature, "hex")) ? { event, nonce } : null;
+}
+
 export async function sendAlert(job: Alert): Promise<Result> {
   const { id, title, body, channel, subscription } = job;
   if (typeof id !== "string" || !/^[a-zA-Z0-9_.:-]{1,128}$/.test(id) ||
@@ -99,7 +129,8 @@ export async function sendAlert(job: Alert): Promise<Result> {
     if (!validSubscription(subscription)) return "failed";
     endpoint = subscription.endpoint;
     try {
-      const details = generateRequestDetails(subscription, JSON.stringify({ title, body, id }), {
+      const receipts = job.test === true ? testReceipts() : undefined;
+      const details = generateRequestDetails(subscription, JSON.stringify({ title, body, id, receipts }), {
         vapidDetails, TTL: 3600, contentEncoding: "aes128gcm",
       });
       headers = new Headers();

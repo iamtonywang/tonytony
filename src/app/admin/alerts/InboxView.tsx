@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useLanguage} from "@/lib/language";
 import {events,type Inbox,type Delivery} from "@/lib/alerts";
-import {action,bounded,cancelPending,changed,diagnose,inspectDevice,preparePush,pushPermission,saveDevice} from "./client";
+import {action,bounded,cancelPending,changed,diagnose,inspectDevice,matchesRegistration,preparePush,pushPermission,saveDevice} from "./client";
 import css from "./inbox.module.css";
 
 const status:Record<Delivery,[string,string]>={
@@ -14,7 +14,7 @@ const deviceKey="tonywang:push-device";
 function remember(id:string){try{localStorage.setItem(deviceKey,id);}catch{/* optional device label */}}
 const pushMessages = {
   preparing:["Preparing this browser…","브라우저 알림을 준비하는 중입니다."],
-  ready:["Tap Enable this device and allow notifications.","이 기기 알림 등록을 누르고 알림을 허용하세요."],
+  ready:["Device not confirmed. Tap Enable this device even if browser permission is already allowed.","기기 등록 미확인입니다. 브라우저 권한이 이미 허용돼 있어도 이 기기 알림 등록을 누르세요."],
   install:["On iPhone or iPad, open in Safari, tap Share → Add to Home Screen, then sign in from the Home Screen icon.","iPhone·iPad는 Safari에서 공유 → 홈 화면에 추가를 누르고 홈 화면 아이콘으로 열어 로그인하세요."],
   unsupported:["Use a browser with Web Push support over HTTPS.","HTTPS에서 웹 푸시를 지원하는 브라우저를 사용하세요."],
   worker:["Could not start the notification service. Check the connection and retry.","알림 서비스를 시작하지 못했습니다. 연결을 확인하고 다시 준비하세요."],
@@ -61,7 +61,7 @@ function DeviceSetup({publicKey,busy,run,onSave,saved,empty}:{
           const state=await inspectDevice(reg,publicKey,()=>active);
           if(!active)return;
           fresh.current=state.fresh;
-          setSubscribed(!state.fresh);
+          setSubscribed(!!state.id);
           if(state.id){onSave(state.id,true);setMessage("saved");}
           else setMessage(pushPermission()==="denied"?"blocked":"ready");
         }catch(error){
@@ -180,7 +180,9 @@ export default function InboxView(){
       <p>{ko?"읽지 않음":"Unread"} {box.unread} · {ko?"발송 대기":"Queued"} {box.pending} · {ko?"발송 실패":"Failed"} {box.failed}</p>
       <p className={css.meta}>{ko?"최근 30일 · 한국 시간 · 30초마다 갱신":"Last 30 days · KST · Updates every 30 seconds"}</p>
       <details className={css.panel} onToggle={event=>setSettingsOpen(event.currentTarget.open)}>
-        <summary>{ko?"알림 설정 및 기기 관리":"Notification settings and devices"}</summary>
+        <summary><span>{ko?"알림 설정 및 기기 관리":"Notification settings and devices"}</span> · {ko?`등록 기기 ${box.devices.length}대`:`Registered devices: ${box.devices.length}`}
+          {!settingsOpen&&box.key&&!box.devices.length&&<span className={css.meta}><br/>{ko?"여기를 눌러 이 기기를 등록하세요. 알림 허용만으로는 등록되지 않습니다.":"Tap here to register. Browser permission alone does not register a device."}</span>}
+        </summary>
         {settingsOpen&&box.key&&<DeviceSetup key={box.key} publicKey={box.key} busy={busy} saved={box.devices.some(d=>d.id===device)}
           run={fn=>run(fn,true)} onSave={onSave} empty={box.devices.length===0}/>}
         {!box.key&&<p>{ko?"푸시 설정 대기":"Push setup pending"}</p>}
@@ -190,7 +192,7 @@ export default function InboxView(){
             {box.settings.push?(ko?"전체 푸시 끄기":"Pause all push"):(ko?"전체 푸시 켜기":"Resume all push")}</button>
         </div>
         {box.devices.map(d=><div key={d.id} className={css.actions}>
-          <span>{device===d.id?(ko?"현재 기기":"This device"):(ko?"기기":"Device")} #{d.id} · {time(d.time)}</span>
+          <span>{ko?"기기":"Device"} #{d.id} · {time(d.time)}</span>
           <button disabled={busy} onClick={()=>void run(async()=>{
             cancelPending();
             await action("unsubscribe",{id:d.id});
@@ -199,7 +201,7 @@ export default function InboxView(){
               if("serviceWorker" in navigator){
                 const registration=await bounded(navigator.serviceWorker.getRegistration("/admin/"),8000);
                 const sub=registration&&await bounded(registration.pushManager.getSubscription(),8000);
-                if(sub)await bounded(sub.unsubscribe(),8000);
+                if(sub&&await matchesRegistration(sub,d.id))await bounded(sub.unsubscribe(),8000);
               }
             }
           })}>{ko?"등록 해제":"Remove device"}</button>
