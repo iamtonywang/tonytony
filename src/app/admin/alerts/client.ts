@@ -54,6 +54,16 @@ export function pushPermission() {
   return "Notification" in window ? Notification.permission : null;
 }
 
+// Refresh only the existing admin worker. Never prompt, subscribe or change preferences.
+export async function updateOwnerWorker(){
+  if(!window.isSecureContext||!("serviceWorker" in navigator))return;
+  const reg=await bounded(navigator.serviceWorker.getRegistration("/admin/"),8000);
+  if(reg?.scope!==window.location.origin+"/admin/"||
+     reg.active?.scriptURL!==window.location.origin+"/owner-push.js"||
+     reg.installing||reg.waiting)return;
+  await bounded(reg.update(),8000);
+}
+
 export async function preparePush() {
   const ios=/iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);

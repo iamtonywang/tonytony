@@ -25,7 +25,7 @@ function lab(){
   const navigator={userAgent:"iPhone",standalone:true,serviceWorker:{register:async()=>reg},
     locks:{request:async(k,o,fn)=>fn({})}};
   const Notification={permission:"granted"};
-  const window={Notification,PushManager:{},isSecureContext:true,matchMedia:()=>({matches:false}),setTimeout,clearTimeout};
+  const window={Notification,PushManager:{},location:{origin:"https://shop.test"},isSecureContext:true,matchMedia:()=>({matches:false}),setTimeout,clearTimeout};
   const fetch=async(_,request)=>{
     const body=JSON.parse(request.body);calls.push(body);
     if(body.action==="list"){
@@ -45,6 +45,20 @@ function lab(){
     sessionStorage,localStorage,atob,btoa,crypto,TextEncoder,Date:{now:()=>state.now}});
   return {api,calls,reg,localStorage,sessionStorage,state,navigator,Notification};
 }
+
+test("refresh checks only the existing owner worker and never subscribes",async()=>{
+  const {api,navigator,state,calls}=lab();
+  let updates=0;
+  const reg={scope:"https://shop.test/admin/",active:{scriptURL:"https://shop.test/owner-push.js"},update:async()=>{updates++}};
+  navigator.serviceWorker.register=()=>assert.fail("unexpected registration");
+  for(const item of [undefined,{...reg,scope:"https://shop.test/"},{...reg,active:null},{...reg,active:{scriptURL:"https://shop.test/other.js"}},{...reg,installing:{}},{...reg,waiting:{}},reg]){
+    navigator.serviceWorker.getRegistration=async path=>{assert.equal(path,"/admin/");return item;};
+    await api.updateOwnerWorker();
+    assert.equal(updates,item===reg?1:0);
+  }
+  assert.equal(state.subscriptions,0);
+  assert.deepEqual(calls,[]);
+});
 
 test("no permission prompts on setup, click starts subscription immediately and matches the saved ID",async()=>{
   const {api,reg,calls,state,navigator}=lab();

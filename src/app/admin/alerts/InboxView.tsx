@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useLanguage} from "@/lib/language";
 import {events,type Inbox,type Delivery} from "@/lib/alerts";
-import {action,bounded,cancelPending,changed,diagnose,inspectDevice,matchesRegistration,preparePush,pushPermission,saveDevice} from "./client";
+import {action,bounded,cancelPending,changed,diagnose,inspectDevice,matchesRegistration,preparePush,pushPermission,saveDevice,updateOwnerWorker} from "./client";
 import css from "./inbox.module.css";
 
 const status:Record<Delivery,[string,string]>={
@@ -134,9 +134,22 @@ export default function InboxView(){
   const [busy,setBusy]=useState(false);
   const [pages,setPages]=useState<string[]>([]);
   const guard=useRef(false);
+  const lastUpdate=useRef(0);
   const sequence=useRef(0);
   const invalidate=useCallback(()=>{sequence.current++;},[]);
   const cursor=pages.at(-1);
+  const registered=!!device&&!!box?.key&&!!box.devices.some(d=>d.id===device);
+  useEffect(()=>{
+    if(!registered)return;
+    const check=()=>{
+      if(document.hidden||Date.now()-lastUpdate.current<300000)return;
+      lastUpdate.current=Date.now();
+      void updateOwnerWorker().catch(()=>{lastUpdate.current=0;});
+    };
+    check();
+    document.addEventListener("visibilitychange",check);
+    return ()=>document.removeEventListener("visibilitychange",check);
+  },[registered]);
   const refresh=useCallback(async()=>{
     const serial=++sequence.current;
     try{
