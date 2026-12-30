@@ -21,6 +21,13 @@ export function createRelay(db, env, post) {
   db.exec("PRAGMA synchronous=FULL");
   // Commit the one-time claim BEFORE contacting SOLAPI. Keep ambiguous attempts consumed.
   const claim = db.prepare("INSERT INTO claims(id,at,test) SELECT ?,?,0 WHERE (SELECT count(*) FROM claims WHERE at>?)<10 ON CONFLICT(id) DO NOTHING");
+  function authorization() {
+    const date = new Date().toISOString();
+    const salt = randomBytes(16).toString("hex");
+    const signature = createHmac("sha256",secret).update(date+salt).digest("hex");
+    return `HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${signature}`;
+  }
+  let busy=false;
   return async (body, mac) => {
     if (typeof mac !== "string" || !/^[0-9a-f]{64}$/.test(mac) ||
         !timingSafeEqual(Buffer.from(mac, "hex"), createHmac("sha256", token).update(body).digest())) return 403;
@@ -34,18 +41,26 @@ export function createRelay(db, env, post) {
     if(pilot && to!==allowed) return 403;
     const now=Date.now();
     if(Math.abs(now-at)>60000) return 403;
+    if(busy) return 429;
     db.prepare("DELETE FROM claims WHERE at<=?").run(now-86400000);
     if(!claim.run(id,now,now-86400000).changes) return 409;
     const text="[TONYWANG] 인증번호 "+code+" (3분 이내 입력, 타인에게 공유 금지)";
+    busy=true;
     try {
-      const date = new Date().toISOString();
-      const salt = randomBytes(16).toString("hex");
-      const signature = createHmac("sha256", secret).update(date + salt).digest("hex");
+      const check=await post("https://api.solapi.com/cash/v1/balance",{
+        method:"GET",redirect:"error",signal:AbortSignal.timeout(2000),
+        headers:{Authorization:authorization()},
+      });
+      if(!check.ok) return 503;
+      const {balance,point,autoRecharge}=await check.json();
+      // Hold back KRW 120 for the existing order flow, with a KRW 30 per-SMS cushion.
+      if(!Number.isSafeInteger(balance) || !Number.isSafeInteger(point) || balance<0 ||
+         point<0 || autoRecharge!==0 || balance+point<150) return 503;
       const res = await post("https://api.solapi.com/messages/v4/send-many/detail", {
         method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
         headers: {
           "Content-Type": "application/json",
-          Authorization: `HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${signature}`,
+          Authorization: authorization(),
         },
         body: JSON.stringify({ messages: [{ from, to, type: "SMS", text }], allowDuplicates: false }),
       });
@@ -57,7 +72,7 @@ export function createRelay(db, env, post) {
         count?.total === 1 && count.registeredSuccess === 1 && count.registeredFailed === 0 &&
         count.sentFailed === 0 && (group.status === "SENDING" ||
           (group.status === "COMPLETE" && count.sentSuccess === 1)) ? 200 : 502;
-    } catch { return 502; }
+    } catch { return 502; } finally { busy=false; }
   };
 }
 

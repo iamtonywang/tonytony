@@ -10,6 +10,7 @@ test("mobile relay accepts one signed domestic code, rejects replay, malformed a
   const token=randomBytes(32).toString("hex");
   let calls=0;
   const relay=createRelay(db,{OTP_MODE:"production",OTP_RELAY_TOKEN:token,SOLAPI_API_KEY:"test",SOLAPI_API_SECRET:"test",SOLAPI_SENDER:"01000000000"},async(url,init)=>{
+    if(url==="https://api.solapi.com/cash/v1/balance") return Response.json({balance:0,point:210,autoRecharge:0});
     calls++;
     assert.equal(url,"https://api.solapi.com/messages/v4/send-many/detail");
     const {messages}=JSON.parse(init.body);
@@ -53,7 +54,24 @@ test("pilot relay refuses missing scope, conflicting flags and all but the chose
   };
   assert.equal(await send("01000000002"),403);
   assert.equal(calls,0);
-  assert.equal(await send(phone),502);
+  assert.equal(await send(phone),503);
   assert.equal(calls,1);
+  db.close();
+});
+
+test("shared wallet protects order SMS and does not trigger automatic recharge",async()=>{
+  const db=new DatabaseSync(":memory:");
+  initialize(db);
+  const token=randomBytes(32).toString("hex");
+  let wallet,posts=0;
+  const relay=createRelay(db,{OTP_MODE:"production",OTP_RELAY_TOKEN:token,SOLAPI_API_KEY:"test",SOLAPI_API_SECRET:"test",SOLAPI_SENDER:"01000000000"},async(url,init)=>{
+    if(init.method==="POST")posts++;
+    return Response.json(wallet);
+  });
+  for(wallet of [{balance:149,point:0,autoRecharge:0},{balance:0,point:210,autoRecharge:1},{balance:1000},{}]){
+    const body=Buffer.from(JSON.stringify({id:randomUUID(),at:Date.now(),code:"123456",to:"01000000001"}));
+    assert.equal(await relay(body,createHmac("sha256",token).update(body).digest("hex")),503);
+  }
+  assert.equal(posts,0);
   db.close();
 });
