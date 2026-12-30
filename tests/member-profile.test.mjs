@@ -46,11 +46,12 @@ function fixture({ member = true, verified = "auth-id", result = { data: "saved"
     async signOut({ scope }) { operations.push(scope); return {}; },
   } };
   const rpc = async (name, args) => {
-    assert.equal(name, "update_member_profile_v1");
+    assert.equal(name, "save_verified_profile_v1");
     operations.push({ ...args });
     return result;
   };
   const { POST } = load("app/api/mypage/profile/route", {
+    "@/lib/phoneProof": { consume: async () => false },
     "@supabase/supabase-js": { createClient: () => verifier },
     "@/lib/memberSession": { getMemberSession: () => ({ authenticated: member, userId: 7 }) },
     "@/lib/supabase/admin": { getSupabaseAdminClient: () => ({ rpc }) },
@@ -70,7 +71,7 @@ test("profile writes are bound to active session and independent password proof"
   const { post, operations } = fixture();
   assert.equal((await post()).status, 200);
   assert.deepEqual(operations, ["verify", "local", {
-    p_member: "7", p_auth: "auth-id", p_revision: "22222222-2222-4222-8222-222222222222",
+    p_verified: false, p_member: "7", p_auth: "auth-id", p_revision: "22222222-2222-4222-8222-222222222222",
     p_name: "Member", p_phone: "01012345678", p_contact: "contact@shop.invalid",
     p_zip: "12345", p_address1: "Address", p_address2: null,
   }]);

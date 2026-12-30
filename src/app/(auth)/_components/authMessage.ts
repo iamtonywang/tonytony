@@ -1,4 +1,5 @@
 const messages: Record<string, string> = {
+  "휴대전화 인증번호를 확인해 주세요.": "Check your SMS code or request a new one.",
   "잘못된 요청 형식입니다.": "Check the form and try again.",
   "로그인 ID를 입력해 주세요.": "Enter your login ID.",
   "비밀번호를 올바르게 입력해 주세요.": "Check your password.",

@@ -21,7 +21,7 @@ export default async function PrivacyPage() {
       <section id="collection">
         <h2>1. What information do we use and why?</h2>
         <ul>
-          <li>Registration requires a login ID, password and mobile number. We check for duplicate accounts using the ID and phone number. An internal identifier derived from your login ID and your password are used for sign-in and identity verification.</li>
+          <li>Registration requires a login ID, password and mobile number. SOLAPI sends a verification code to your mobile number at registration and when you change the number. We check for duplicate accounts using the ID and phone number. An internal identifier derived from your login ID and your password are used for sign-in and identity verification.</li>
           <li>We use the name, contact email, postal code and address you optionally provide to manage your profile and fill in order details. Your contact email is separate from your login ID.</li>
           <li>We use board posts, ratings, timestamps and author identifiers to publish reviews and answer inquiries. Other visitors can read public reviews. Inquiries about previous orders link to the order number you select.</li>
         </ul>
@@ -92,7 +92,7 @@ export default async function PrivacyPage() {
       <section id="collection">
         <h2>1. 어떤 정보를 왜 사용하나요?</h2>
         <ul>
-          <li>가입에 필요한 항목은 아이디, 비밀번호, 휴대전화번호입니다. 아이디와 전화번호로 중복 가입을 확인합니다. 아이디를 변환한 내부 인증용 식별자와 비밀번호로 로그인과 본인 확인을 처리합니다.</li>
+          <li>가입에 필요한 항목은 아이디, 비밀번호, 휴대전화번호입니다. 가입하거나 휴대전화번호를 변경할 때 솔라피를 통해 해당 번호로 인증 문자를 보냅니다. 아이디와 전화번호로 중복 가입을 확인합니다. 아이디를 변환한 내부 인증용 식별자와 비밀번호로 로그인과 본인 확인을 처리합니다.</li>
           <li>회원이 추가로 입력한 이름, 연락 이메일, 우편번호와 주소는 회원정보 관리 및 주문 정보 입력에 사용합니다. 연락 이메일은 로그인 아이디와 별개입니다.</li>
           <li>게시판에 입력한 내용, 평점, 작성 일시와 작성자 식별정보를 후기 게시 및 문의 답변에 사용합니다. 공개로 작성한 후기는 다른 방문자도 읽을 수 있습니다. 이전 주문에 대한 문의에는 선택한 주문번호가 연결됩니다.</li>
         </ul>

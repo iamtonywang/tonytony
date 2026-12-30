@@ -1,5 +1,6 @@
 "use client";
 
+import PhoneCode from "@/app/PhoneCode";
 import { authMessage } from "./authMessage";
 import { Copy, useLanguage } from "@/lib/language";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -69,6 +70,7 @@ export default function SignupForm({destination}: {destination: string}) {
           login_id: loginIdTrimmed,
           password,
           phone: phoneTrimmed,
+          otp: new FormData(e.currentTarget).get("otp"),
         }),
       });
 
@@ -157,6 +159,7 @@ export default function SignupForm({destination}: {destination: string}) {
               />
             </div>
 
+            <PhoneCode loginId={loginId} />
             {error ? (
               <p role="alert" style={{ color: "#fff", background: "#612432" }}>
                 {ko ? error : authMessage(error)}

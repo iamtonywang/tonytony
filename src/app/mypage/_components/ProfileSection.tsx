@@ -1,3 +1,4 @@
+import PhoneCode from "@/app/PhoneCode";
 import { useLanguage } from "@/lib/language";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -81,7 +82,8 @@ export default function ProfileSection({ summary }: Props) {
 						</label>
 						<p>{ko ? "연락 이메일은 주문에 사용하며 로그인 정보는 그대로 유지됩니다." : "This email is used for orders. Your sign-in details stay the same."}</p>
 						<DefaultAddress summary={summary} busy={busy} />
-						<label>{ko ? "현재 비밀번호" : "Current password"}
+						<PhoneCode />
+            <label>{ko ? "현재 비밀번호" : "Current password"}
 							<input name="password" type="password" autoComplete="current-password" required maxLength={1024} />
 						</label>
 						{error && <p role="alert">{error}</p>}

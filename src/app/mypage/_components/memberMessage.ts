@@ -1,5 +1,6 @@
 // Only localize fixed service messages. Never translate member input.
 const english = new Map([
+  ["휴대전화 인증번호를 확인해 주세요.", "Check your SMS code or request a new one."],
   ["허용되지 않은 요청입니다.", "Please try again from this website."],
   ["잘못된 요청 형식입니다.", "Check the form and try again."],
   ["다시 로그인해 주세요.", "Please sign in again."],

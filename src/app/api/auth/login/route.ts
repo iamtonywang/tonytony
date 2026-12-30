@@ -130,31 +130,9 @@ export async function POST(req: Request) {
       ? (usersRows[0] as { id: number; login_id: string | null })
       : null;
 
-  // users row 누락 시 backfill 생성 (service_role RPC)
   if (!existingUserRow || typeof existingUserRow.id !== "number") {
-    const authPhoneRaw = signInData.user.phone;
-    const authPhone = typeof authPhoneRaw === "string" ? authPhoneRaw.trim() : "";
-    const fallbackPhone = authPhone.length > 0 ? authPhone : `u-${authUserId.replace(/-/g, "").slice(0, 20)}`;
-
-    const authEmailRaw = signInData.user.email;
-    const safeEmail = typeof authEmailRaw === "string" && authEmailRaw.trim().length > 0
-      ? authEmailRaw.trim()
-      : email;
-
-    const fallbackLoginId = loginId.trim().toLowerCase();
-    const { error: backfillError } = await admin.rpc("create_user_after_signup", {
-      p_auth_user_id: authUserId,
-      p_login_id: fallbackLoginId,
-      p_phone: fallbackPhone,
-      p_email: safeEmail,
-    });
-
-    if (backfillError) {
-      return NextResponse.json(
-        { ok: false, message: "로그인 후 사용자 정보를 생성하지 못했습니다." },
-        { status: 500 },
-      );
-    }
+    await supabase.auth.signOut({ scope: "local" });
+    return NextResponse.json({ ok: false, message: "로그인에 실패했습니다." }, { status: 403 });
   }
 
   const response = NextResponse.json({ ok: true });

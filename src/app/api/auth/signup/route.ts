@@ -1,3 +1,4 @@
+import { consume } from "@/lib/phoneProof";
 import { NextResponse } from "next/server";
 import { beginIdle } from "@/lib/idleSession";
 import { noteConversion } from "@/lib/analyticsServer";
@@ -9,6 +10,7 @@ type SignupRequestBody = {
   login_id?: unknown;
   password?: unknown;
   phone?: unknown;
+  otp?: unknown;
 };
 
 function isNonEmptyString(v: unknown): v is string {
@@ -69,6 +71,10 @@ export async function POST(req: Request) {
     );
   }
 
+  if (req.headers.get("origin") !== new URL(req.url).origin ||
+      !(await consume("signup", loginId, phone, body.otp).catch(() => false))) {
+    return NextResponse.json({ ok: false, message: "휴대전화 인증번호를 확인해 주세요." }, { status: 400 });
+  }
   const supabase = await getSupabaseServerClient();
   const admin = getSupabaseAdminClient();
 
@@ -131,67 +137,23 @@ export async function POST(req: Request) {
   const emailLocal = Buffer.from(loginId, "utf8").toString("hex");
   const email = `u_${emailLocal}@example.com`;
 
-  // Create auth user via email + password only (no phone, no metadata)
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
+  const ticket = await admin.rpc("prepare_mobile_signup_v1",{p_login: loginId, p_phone: phone});
+  if (ticket.error || !ticket.data) return NextResponse.json({ok:false,message:"회원가입에 실패했습니다."},{status:503});
+  // Auth and member records commit together via the ticket-scoped trigger.
+  const { data, error } = await admin.auth.admin.createUser({
+    email, password, email_confirm: true, app_metadata: { mobile_ticket: ticket.data },
   });
+  if (error || !data.user) return NextResponse.json({ ok: false, message: "회원가입에 실패했습니다." }, { status: 400 });
 
-  if (error) {
-    console.error("[signup][400][signUp-error]");
-    return NextResponse.json(
-      { ok: false, message: "회원가입에 실패했습니다." },
-      { status: 400 },
-    );
+  const link = await admin.from("users").select("id").eq("auth_user_id",data.user.id)
+    .eq("phone",phone).eq("login_id",loginId).eq("user_status","active").single();
+  if (link.error || !link.data) {
+    console.error("[signup][member-link-unconfirmed]");
+    return NextResponse.json({ok:false,message:"회원가입에 실패했습니다."},{status:503});
   }
-
-  // In this stage we treat "no user and no session" as a failure.
-  const hasUser = Boolean(data?.user);
-  const hasSession = Boolean((data as { session?: unknown } | undefined)?.session);
-  if (!hasUser && !hasSession) {
-    console.error("[signup][400][no-user-no-session]");
-    return NextResponse.json(
-      { ok: false, message: "회원가입에 실패했습니다." },
-      { status: 400 },
-    );
-  }
-
-  // 지시문에 맞게, 이 단계의 성공 판정은 user 존재로만 처리한다.
-  if (!hasUser) {
-    console.error("[signup][400][no-user]");
-    return NextResponse.json(
-      { ok: false, message: "회원가입에 실패했습니다." },
-      { status: 400 },
-    );
-  }
-
-  // Persist into public.users via SECURITY DEFINER function (service_role RPC only)
-  const userId = (data?.user as { id?: string } | undefined)?.id;
-  const { error: insertError } = await admin.rpc("create_user_after_signup", {
-    p_auth_user_id: userId,
-    p_login_id: loginId,
-    p_phone: phone,
-    p_email: email,
-  });
-  if (insertError) {
-    console.error(
-      "[signup][create_user_after_signup]",
-      insertError?.code,
-    );
-    if (userId) {
-      try {
-        const cleanup = await admin.auth.admin.deleteUser(userId, false);
-        if (cleanup.error) console.error("[signup][cleanup-failed]");
-      } catch { console.error("[signup][cleanup-unavailable]"); }
-    }
-    return NextResponse.json(
-      { ok: false, message: "회원가입에 실패했습니다." },
-      { status: 400 },
-    );
-  }
-
   const response = NextResponse.json({ ok: true });
-  if (data.session) beginIdle(response, data.session.access_token);
+  const {data: signed} = await supabase.auth.signInWithPassword({email, password});
+  if (signed.session) beginIdle(response, signed.session.access_token);
   noteConversion(req);
   return response;
 }
