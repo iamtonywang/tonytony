@@ -25,19 +25,23 @@ function canonicalKey(value: unknown, size: number): value is string {
 }
 
 export function validSubscription(input: unknown): input is Subscription {
-  if (!input || typeof input !== "object") return false;
+  return subscriptionIssue(input) === null;
+}
+
+export function subscriptionIssue(input: unknown) {
+  if (!input || typeof input !== "object") return "format";
   const { endpoint, keys } = input as Partial<Subscription>;
   if (typeof endpoint !== "string" || endpoint.length > 2048 ||
-      !/^https:\/\/[a-z0-9.-]+\/[^\s#\\]+$/.test(endpoint) ||
-      !canonicalKey(keys?.auth, 16) || !canonicalKey(keys.p256dh, 65)) return false;
+      !/^https:\/\/[a-z0-9.-]+\/[^\s#\\]+$/.test(endpoint)) return "endpoint";
+  if (!canonicalKey(keys?.auth, 16) || !canonicalKey(keys.p256dh, 65)) return "encoding";
   try {
     const url = new URL(endpoint);
     if (url.href !== endpoint || url.pathname === "/" ||
-        !(pushHosts.has(url.hostname) || /^(?:[a-z0-9-]{1,63}\.)+notify\.windows\.com$/.test(url.hostname))) return false;
+        !(pushHosts.has(url.hostname) || /^(?:[a-z0-9-]{1,63}\.)+notify\.windows\.com$/.test(url.hostname))) return "provider";
     const point = Buffer.from(keys.p256dh, "base64url");
-    return point[0] === 4 && point.equals(ECDH.convertKey(point, curve) as Buffer);
+    return point[0] === 4 && point.equals(ECDH.convertKey(point, curve) as Buffer) ? null : "point";
   } catch {
-    return false;
+    return "invalid";
   }
 }
 

@@ -1,11 +1,13 @@
 import { getAdminSession } from "@/app/admin/_server/getAdminSession";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import { validSubscription, pushReady, emailReady, emailTestReady } from "@/lib/alertTransport";
+import { subscriptionIssue, pushReady, emailReady, emailTestReady } from "@/lib/alertTransport";
 import { smsReady } from "@/lib/alertSms";
 
 const reply = (status:number, data: object = {ok:false}) =>
   Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 const id = (x:unknown) => typeof x === "string" && /^[1-9]\d{0,18}$/.test(x);
+const pushIssues=new Set(["install","unsupported","worker","worker_timeout","blocked","permission",
+  "subscription","subscription_timeout","key_change","reset","session","invalid","save","verify","missing"]);
 export async function POST(req: Request) {
   const origin = new URL(req.url).origin;
   if (req.headers.get("origin") !== origin || req.headers.get("sec-fetch-site")==="cross-site" ||
@@ -18,6 +20,10 @@ export async function POST(req: Request) {
   const {action} = body;
   let data: Record<string,unknown> = {};
   switch(action) {
+    case "diagnose":
+      if(!pushIssues.has(body.reason))return reply(400);
+      console.warn("[owner-push] client",body.reason);
+      return reply(200,{ok:true});
     case "count": break;
     case "list":
       if (body.before !== undefined) {
@@ -35,7 +41,8 @@ export async function POST(req: Request) {
       data={id:body.id};break;
     case "subscribe": {
       const sub = body.subscription;
-      if (!pushReady() || !validSubscription(sub)) return reply(400);
+      const issue=pushReady()?subscriptionIssue(sub):"not_configured";
+      if(issue){console.warn("[owner-push] rejected",issue);return reply(400);}
       data={endpoint:sub.endpoint,auth:sub.keys.auth,p256dh:sub.keys.p256dh};break;
     }
     case "test":
@@ -54,6 +61,8 @@ export async function POST(req: Request) {
   try {
     const db=getSupabaseAdminClient();
     const {data:result,error}=await db.rpc("alert_admin_v1",{p_actor:owner.userId,p_action:action,p_data:data});
+    if(action==="subscribe" && (error||!result?.ok))
+      console.warn("[owner-push] database",error?"rpc":result?.code==="invalid"?"invalid":"unavailable");
     if(error || !result) return reply(503);
     if(!result.ok && result.code==="rate_limited")return reply(429);
     if(!result.ok && result.code==="disabled")return reply(409);

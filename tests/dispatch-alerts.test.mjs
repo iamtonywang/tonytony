@@ -57,7 +57,10 @@ test("admin alert mutations use the session, reject other origins and unavailabl
   },{});
   const call=(body,origin=site)=>POST(new Request(site+"/api/admin/alerts",{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify(body)}));
   assert.equal((await call({action:"list"})).status,403);
+  assert.equal((await call({action:"diagnose",reason:"save"})).status,403);
   isAdmin=true;
+  assert.equal((await call({action:"diagnose",reason:"https://example.invalid/private"})).status,400);
+  assert.equal((await call({action:"diagnose",reason:"save"})).status,200);
   assert.equal((await call({action:"read",all:true},"https://example.com")).status,403);
   assert.equal((await call({action:"settings",push:false,email:true})).status,400);
   assert.equal((await call({action:"claim"})).status,400);

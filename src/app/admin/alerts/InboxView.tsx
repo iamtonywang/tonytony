@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useLanguage} from "@/lib/language";
 import {events,type Inbox,type Delivery} from "@/lib/alerts";
-import {action,bounded,changed,preparePush,pushPermission,saveDevice} from "./client";
+import {action,bounded,cancelPending,changed,diagnose,inspectDevice,preparePush,pushPermission,saveDevice} from "./client";
 import css from "./inbox.module.css";
 
 const status:Record<Delivery,[string,string]>={
@@ -18,28 +18,33 @@ const pushMessages = {
   install:["On iPhone or iPad, open in Safari, tap Share → Add to Home Screen, then sign in from the Home Screen icon.","iPhone·iPad는 Safari에서 공유 → 홈 화면에 추가를 누르고 홈 화면 아이콘으로 열어 로그인하세요."],
   unsupported:["Use a browser with Web Push support over HTTPS.","HTTPS에서 웹 푸시를 지원하는 브라우저를 사용하세요."],
   worker:["Could not start the notification service. Check the connection and retry.","알림 서비스를 시작하지 못했습니다. 연결을 확인하고 다시 준비하세요."],
+  worker_timeout:["The notification service timed out. Check your network and retry setup.","알림 서비스 준비 시간이 지났습니다. 연결을 확인하고 다시 준비하세요."],
   registering:["Allow notifications if prompted. Waiting for device registration…","권한 요청이 나타나면 허용하세요. 기기를 등록하는 중입니다."],
   blocked:["Allow notifications in the device or browser settings, then retry.","기기 또는 브라우저 설정에서 알림을 허용한 뒤 다시 시도하세요."],
   permission:["Permission was not granted. Tap Enable this device to try again.","아직 허용되지 않았습니다. 이 기기 알림 등록을 다시 누르세요."],
-  subscription:["Permission granted, but the browser could not subscribe. Check your network and retry.","알림은 허용됐지만 브라우저 구독에 실패했습니다. 네트워크를 확인하고 다시 시도하세요."],
-  timeout:["Subscription timed out. Try registering this device again.","구독 응답 시간이 지났습니다. 기기 등록을 다시 시도하세요."],
-  "key-change":["The subscription needs to be reset. Reset it, then tap Enable this device again.","기존 구독을 초기화한 뒤 이 기기 알림 등록을 다시 누르세요."],
+  subscription:["The browser could not read or create a subscription. Check your network and retry.","브라우저 구독 확인 또는 생성에 실패했습니다. 네트워크를 확인하고 다시 시도하세요."],
+  subscription_timeout:["Subscription timed out. Try registering this device again.","구독 응답 시간이 지났습니다. 기기 등록을 다시 시도하세요."],
+  key_change:["The subscription needs to be reset. Reset it, then tap Enable this device again.","기존 구독을 초기화한 뒤 이 기기 알림 등록을 다시 누르세요."],
   reset:["Reset failed. Check your connection and try resetting again.","구독 초기화에 실패했습니다. 연결을 확인하고 다시 초기화하세요."],
   save:["Browser subscribed. Store registration could not be confirmed. Retry to verify.","브라우저 구독은 완료됐지만 쇼핑몰 저장을 확인하지 못했습니다. 다시 등록해 확인하세요."],
   invalid:["The store rejected this subscription. Check device limits and browser support.","쇼핑몰이 구독을 거절했습니다. 등록 기기 수와 브라우저 지원 여부를 확인하세요."],
   session:["Check your owner login before registering again.","운영자 로그인 상태를 확인한 뒤 다시 등록하세요."],
-  saved:["Device saved. Use Test push below to check delivery.","쇼핑몰에 기기를 저장했습니다. 아래 푸시 시험으로 수신 여부를 확인하세요."],
+  verify:["Could not verify the store device list. Refresh to check registration.","쇼핑몰 기기 목록을 확인하지 못했습니다. 새로고침 후 등록 여부를 확인하세요."],
+  missing:["The device is missing from the store list. Register again if you want alerts.","쇼핑몰 목록에서 이 기기를 찾지 못했습니다. 알림을 받으려면 다시 등록하세요."],
+  saved:["Device confirmed in the store list. Use Test push below to check delivery.","쇼핑몰 기기 목록에서 등록을 확인했습니다. 아래 푸시 시험으로 수신 여부를 확인하세요."],
 } as const;
 type PushMessage=keyof typeof pushMessages;
 
-function DeviceSetup({publicKey,busy,run,onSave,saved}:{
-  publicKey:string; busy:boolean; run:(fn:()=>Promise<unknown>)=>Promise<void>; onSave:(id:string)=>void; saved:boolean;
+function DeviceSetup({publicKey,busy,run,onSave,saved,empty}:{
+  publicKey:string; busy:boolean; run:(fn:()=>Promise<unknown>)=>Promise<void>; onSave:(id:string,recovered?:boolean)=>void; saved:boolean;empty:boolean;
 }){
   const ko=useLanguage()==="ko";
   const [registration,setRegistration]=useState<ServiceWorkerRegistration|null>(null);
   const [message,setMessage]=useState<PushMessage>("preparing");
   const [permission,setPermission]=useState<NotificationPermission|null>(null);
   const [attempt,setAttempt]=useState(0);
+  const [subscribed,setSubscribed]=useState(false);
+  const fresh=useRef(false);
   useEffect(()=>{
     let active=true;
     const check=()=>{
@@ -50,54 +55,71 @@ function DeviceSetup({publicKey,busy,run,onSave,saved}:{
     };
     const start=window.setTimeout(()=>{
       check();
-      preparePush().then(reg=>{
+      preparePush().then(async reg=>{
         if(!active)return;
-        setRegistration(reg);
-        setMessage(pushPermission()==="denied"?"blocked":"ready");
+        try{
+          const state=await inspectDevice(reg,publicKey,()=>active);
+          if(!active)return;
+          fresh.current=state.fresh;
+          setSubscribed(!state.fresh);
+          if(state.id){onSave(state.id,true);setMessage("saved");}
+          else setMessage(pushPermission()==="denied"?"blocked":"ready");
+        }catch(error){
+          if(active)setMessage(diagnose(error,"verify"));
+        }
+        if(active)setRegistration(reg);
       }).catch(e=>{
-        if(active)setMessage(e.message==="install"||e.message==="unsupported"?e.message:"worker");
+        if(active)setMessage(diagnose(e,e?.message==="timeout"?"worker_timeout":"worker"));
       });
     },0);
     window.addEventListener("focus",check);
     document.addEventListener("visibilitychange",check);
     return ()=>{active=false;window.clearTimeout(start);window.removeEventListener("focus",check);document.removeEventListener("visibilitychange",check);};
-  },[attempt]);
-  const needsReset=message==="key-change"||message==="reset";
+  },[attempt,publicKey,onSave]);
+  const needsReset=message==="key_change"||message==="reset";
   function register(){
     if(!registration)return;
     void run(async()=>{
       if(needsReset){
+        cancelPending();
         try{
           const sub=await bounded(registration.pushManager.getSubscription(),8000);
           if(sub&&!await bounded(sub.unsubscribe(),8000))throw new Error("reset");
+          setSubscribed(false);
           setMessage("ready");
-        }catch{setMessage("reset");}
+        }catch{setMessage(diagnose(null,"reset"));}
         return;
       }
       setMessage("registering");
       try{
-        const id=await saveDevice(registration,publicKey);
+        const first=empty&&fresh.current;
+        fresh.current=false;
+        const id=await saveDevice(registration,publicKey,first);
+        setSubscribed(true);
         onSave(id);
         setMessage("saved");
       }catch(error){
-        const reason=error instanceof Error?error.message:"";
-        setMessage(Object.hasOwn(pushMessages,reason)?reason as PushMessage:"save");
+        setMessage(diagnose(error,"save"));
         throw error;
       }finally{setPermission(pushPermission());}
     });
   }
   const labels={granted:ko?"허용":"Allowed",default:ko?"미결정":"Not granted",denied:ko?"차단":"Blocked"};
+  const confirmed=saved&&subscribed&&permission==="granted";
+  const display=message==="ready"||message==="saved"
+    ? permission==="denied"?"blocked":confirmed?"saved":"ready"
+    :message;
   return <>
     <p>{ko?"등록하면 전체 푸시가 켜지고 잠금 화면에 알림 종류가 표시됩니다. 개인 기기만 등록하세요.":"Registration enables push for all devices. Event types appear on the lock screen. Register only personal devices."}</p>
     <div className={css.actions}>
-      {message==="worker"?
+      {message==="worker"||message==="worker_timeout"?
         <button disabled={busy} onClick={()=>{setMessage("preparing");setAttempt(x=>x+1);}}>{ko?"다시 준비":"Retry setup"}</button>:
         <button type="button" disabled={busy||!registration} onClick={register}>
           {needsReset?(ko?"기존 구독 초기화":"Reset subscription"):(ko?"이 기기 알림 등록":"Enable this device")}
         </button>}
       {permission&&<span>{ko?"알림 권한":"Permission"} · {labels[permission]}</span>}
     </div>
-    <p role="status">{pushMessages[message==="saved"&&!saved&&!busy?"ready":message][ko?1:0]}</p>
+    <p role="status">{pushMessages[display][ko?1:0]}</p>
   </>;
 }
 
@@ -125,6 +147,10 @@ export default function InboxView(){
       try{setDevice(localStorage.getItem(deviceKey) || "");}catch{/* optional */}
     }catch{if(serial===sequence.current){setBox(null);setOffline(true);}}
   },[cursor]);
+  const onSave=useCallback((id:string,recovered=false)=>{
+    remember(id);setDevice(id);
+    if(recovered)void refresh();
+  },[refresh]);
   useEffect(()=>{
     const reload=()=>{if(!guard.current&&!document.hidden)void refresh();};
     const first=setTimeout(reload,0);
@@ -156,16 +182,17 @@ export default function InboxView(){
       <details className={css.panel} onToggle={event=>setSettingsOpen(event.currentTarget.open)}>
         <summary>{ko?"알림 설정 및 기기 관리":"Notification settings and devices"}</summary>
         {settingsOpen&&box.key&&<DeviceSetup key={box.key} publicKey={box.key} busy={busy} saved={box.devices.some(d=>d.id===device)}
-          run={fn=>run(fn,true)} onSave={id=>{remember(id);setDevice(id);}}/>}
+          run={fn=>run(fn,true)} onSave={onSave} empty={box.devices.length===0}/>}
         {!box.key&&<p>{ko?"푸시 설정 대기":"Push setup pending"}</p>}
         <div className={css.actions}>
           <button disabled={busy||!box.devices.length||(!box.key&&!box.settings.push)}
-            onClick={()=>update("settings",{push:!box.settings.push})}>
+            onClick={()=>{cancelPending();update("settings",{push:!box.settings.push});}}>
             {box.settings.push?(ko?"전체 푸시 끄기":"Pause all push"):(ko?"전체 푸시 켜기":"Resume all push")}</button>
         </div>
         {box.devices.map(d=><div key={d.id} className={css.actions}>
           <span>{device===d.id?(ko?"현재 기기":"This device"):(ko?"기기":"Device")} #{d.id} · {time(d.time)}</span>
           <button disabled={busy} onClick={()=>void run(async()=>{
+            cancelPending();
             await action("unsubscribe",{id:d.id});
             if(device===d.id){
               remember("");setDevice("");

@@ -8,6 +8,38 @@ export async function action<T>(action:string, args:object={}) {
 }
 export const changed = "store-alert-count";
 
+const reasons=["install","unsupported","worker","worker_timeout","blocked","permission","subscription",
+  "subscription_timeout","key_change","reset","session","invalid","save","verify","missing"] as const;
+export type PushReason=typeof reasons[number];
+export function diagnose(error:unknown,fallback:PushReason):PushReason{
+  const code=reasons.find(value=>error instanceof Error && error.message===value) ?? fallback;
+  void action("diagnose",{reason:code}).catch(()=>{ /* Reporting must not stop registration. */ });
+  return code;
+}
+
+// A tab-local intent plus a revocable cross-tab nonce. No endpoint, key or account information.
+const pendingKey="tonywang:push-pending-v1";
+export function cancelPending(){
+  try{localStorage.removeItem(pendingKey);sessionStorage.removeItem(pendingKey);}catch{/* no storage, no recovery */}
+}
+function pending(){
+  try{
+    const token=sessionStorage.getItem(pendingKey);
+    if(!token||localStorage.getItem(pendingKey)!==token)return null;
+    const age=Date.now()-Number(token.split(".")[0]);
+    return age>=0&&age<300000?token:null;
+  }catch{return null;}
+}
+function markPending(){
+  try{
+    if(localStorage.getItem("tonywang:push-device"))return null;
+    const token=Date.now()+"."+crypto.randomUUID();
+    localStorage.setItem(pendingKey,token);
+    sessionStorage.setItem(pendingKey,token);
+    return pending();
+  }catch{return null;}
+}
+
 // Preparation never requests notification permission, subscribes or writes to the store.
 export async function bounded<T>(operation:Promise<T>, ms:number) {
   let timer:number|undefined;
@@ -38,7 +70,67 @@ export async function preparePush() {
   throw new Error("timeout");
 }
 
-export async function saveDevice(reg:ServiceWorkerRegistration,key:string) {
+type List={ok:boolean;devices:{id:string}[]};
+async function loadDevices() {
+  try{
+    const result=await action<List>("list");
+    if(result.ok!==true||!Array.isArray(result.devices))throw new Error();
+    return result.devices;
+  }catch(error){
+    if(error instanceof Error && error.message==="session")throw error;
+    throw new Error("verify");
+  }
+}
+
+async function persist(sub:PushSubscription){
+  let id:string;
+  try {
+    const result=await action<{ok:boolean;id:string}>("subscribe",{subscription:sub.toJSON()});
+    if(result.ok!==true||typeof result.id!=="string"||!/^[1-9]\d*$/.test(result.id))throw new Error("save");
+    id=result.id;
+  } catch(error) {
+    if(error instanceof Error && ["session","invalid"].includes(error.message)) throw error;
+    throw new Error("save");
+  }
+  if(!(await loadDevices()).some(device=>device.id===id))throw new Error("missing");
+  return id;
+}
+
+// Only an interrupted first registration may resume. Consume before any server write,
+// including a write whose response could be lost. Never create a browser subscription here.
+export async function inspectDevice(reg:ServiceWorkerRegistration,key:string,active:()=>boolean):Promise<{fresh:boolean;id?:string}>{
+  const token=pending();
+  let sub:PushSubscription|null;
+  try{sub=await bounded(reg.pushManager.getSubscription(),8000);}
+  catch(error){
+    if(token&&pending()===token)cancelPending();
+    throw new Error(error instanceof Error&&error.message==="timeout"?"subscription_timeout":"subscription");
+  }
+  if(!token||!active())return {fresh:!sub};
+  const oldKey=sub?.options.applicationServerKey;
+  const sameKey=oldKey&&btoa(String.fromCharCode(...new Uint8Array(oldKey))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")===key;
+  if(!sub||!sameKey||pushPermission()!=="granted"){
+    if(pending()===token)cancelPending();
+    return {fresh:!sub};
+  }
+  // Require a single winner even if the tab was duplicated.
+  if(!navigator.locks){cancelPending();return {fresh:false};}
+  return navigator.locks.request(pendingKey,{ifAvailable:true},async lock=>{
+    if(!lock||!active()||pending()!==token)return {fresh:false};
+    let devices;
+    try{devices=await loadDevices();}catch(error){
+      if(pending()===token)cancelPending();
+      throw error;
+    }
+    if(pending()!==token)return {fresh:false};
+    cancelPending();
+    if(pending()||devices.length||!active())return {fresh:false};
+    return {fresh:false,id:await persist(sub)};
+  });
+}
+
+export async function saveDevice(reg:ServiceWorkerRegistration,key:string,fresh=false) {
+  cancelPending();
   const bytes=Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
   let sub:PushSubscription;
   try {
@@ -47,19 +139,24 @@ export async function saveDevice(reg:ServiceWorkerRegistration,key:string) {
     sub=await bounded(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes}),45000);
   } catch(error) {
     if(pushPermission()==="denied") throw new Error("blocked");
-    if(error instanceof Error && error.name==="InvalidStateError") throw new Error("key-change");
-    if(error instanceof Error && error.message==="timeout") throw error;
+    if(error instanceof Error && error.name==="InvalidStateError") throw new Error("key_change");
+    if(error instanceof Error && error.message==="timeout") throw new Error("subscription_timeout");
     if(pushPermission()!=="granted") throw new Error("permission");
     throw new Error("subscription");
   }
-  try {
-    const result=await action<{ok:boolean;id:string}>("subscribe",{subscription:sub.toJSON()});
-    if(result.ok!==true||!/^[1-9]\d*$/.test(result.id)) throw new Error("save");
-    return result.id;
-  } catch(error) {
-    // An interrupted response may follow a successful save. An explicit retry
-    // upserts the same endpoint without invalidating a working subscription.
-    if(error instanceof Error && ["session","invalid"].includes(error.message)) throw error;
-    throw new Error("save");
+  if(fresh){
+    const token=markPending();
+    if(token){
+      // A page closure or lost network during preflight leaves an unsubmitted intent.
+      try{
+        if((await loadDevices()).length){cancelPending();throw new Error("save");}
+      }catch(error){
+        if(error instanceof Error&&error.message==="session"){cancelPending();throw error;}
+        throw new Error("save");
+      }
+      if(token!==pending())throw new Error("save");
+      cancelPending();
+    }
   }
+  return persist(sub);
 }
