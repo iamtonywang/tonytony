@@ -36,6 +36,72 @@ const relayConfig = {
   SMS_RELAY_TOKEN: crypto.randomBytes(32).toString("hex"),
 };
 
+const crm = {
+  VERCEL_ENV: "production",
+  SOLAPI_CRM_URL: "https://api.solapi.com/crm-core/v1/webhooks/incoming/" + crypto.randomUUID(),
+  SOLAPI_CRM_SECRET: crypto.randomUUID(),
+};
+
+test("CRM requires a production-only URL and secret pair and rejects mixed or partial relay configuration", async () => {
+  assert.equal(fixture().crmConfigured(), false);
+  assert.equal(fixture(relayConfig).crmConfigured(), false);
+  for (const change of [
+    { VERCEL_ENV: "preview" }, { VERCEL_ENV: undefined }, { SOLAPI_CRM_URL: undefined },
+    { SOLAPI_CRM_SECRET: undefined }, { SOLAPI_CRM_SECRET: "" }, { SOLAPI_CRM_SECRET: "0".repeat(36) },
+    { SOLAPI_CRM_URL: crm.SOLAPI_CRM_URL.replace("api.solapi.com", "api.solapi.com.example.invalid") },
+    { SOLAPI_CRM_URL: crm.SOLAPI_CRM_URL + "?debug" }, { SOLAPI_CRM_URL: crm.SOLAPI_CRM_URL.slice(0, -1) },
+    { SOLAPI_CRM_URL: crm.SOLAPI_CRM_URL.replace("https:", "http:") },
+    { SMS_RELAY_URL: "" }, { SMS_RELAY_TOKEN: relayConfig.SMS_RELAY_TOKEN }, relayConfig,
+  ]) {
+    const f = fixture({ ...crm, ...change });
+    assert.equal(f.crmConfigured(), false);
+    assert.equal(f.smsReady(), false);
+    assert.equal(await f.sendSms(true, "11"), "unconfigured");
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test("CRM sends only fixed notices with a per-job idempotency key, without direct provider settings", async () => {
+  const f = fixture({ ...Object.fromEntries(Object.keys(env).map(k => [k, undefined])), ...crm },
+    () => Response.json({ success: true, enrolled: 1 }));
+  assert.equal(f.crmConfigured(), true);
+  assert.equal(f.smsReady(), true);
+  for (const id of [undefined, "0", "-1", "1\r\n", "7a", 3]) assert.equal(await f.sendSms(false, id), "failed");
+  assert.equal(f.calls.length, 0);
+  for (const [isTest, id] of [[true, "31"], [false, "32"]]) {
+    assert.equal(await f.sendSms(isTest, id), "sent");
+    const { url, options } = f.calls.at(-1);
+    assert.equal(url, crm.SOLAPI_CRM_URL);
+    assert.equal(options.method, "POST");
+    assert.equal(options.cache, "no-store");
+    assert.equal(options.redirect, "error");
+    assert.ok(options.signal instanceof AbortSignal);
+    assert.deepEqual({ ...options.headers }, {
+      "Content-Type": "application/json", "x-webhook-secret": crm.SOLAPI_CRM_SECRET,
+      "x-idempotency-key": "tonywang-sms-" + id,
+    });
+    const direct = fixture();
+    await direct.sendSms(isTest);
+    assert.deepEqual(JSON.parse(options.body), { data: { notice: JSON.parse(direct.calls[0].options.body).messages[0].text } });
+  }
+  assert.equal(f.calls.length, 2);
+});
+
+test("CRM rejects ambiguous outcomes, duplicates and failures without retries or fallback", async () => {
+  for (const respond of [
+    () => { throw Error("timeout"); }, () => new Response("invalid"),
+    () => Response.json({ success: true, enrolled: 1 }, { status: 503 }),
+    () => Response.json({ success: true, enrolled: 1, deduplicated: true }),
+    () => Response.json({ success: false, enrolled: 1 }),
+    ...[0, 2, "1", undefined].map(enrolled => () => Response.json({ success: true, enrolled })),
+  ]) {
+    const f = fixture(crm, respond);
+    assert.equal(await f.sendSms(false, "99"), "failed");
+    assert.equal(f.calls.length, 1);
+    assert.equal(f.calls[0].url, crm.SOLAPI_CRM_URL);
+  }
+});
+
 test("partial or unsafe relay setup cannot fall back to direct SMS", async () => {
   for (const changes of [
     { SMS_RELAY_TOKEN: undefined }, { SMS_RELAY_TOKEN: "weak" }, { VERCEL_ENV: "preview" },

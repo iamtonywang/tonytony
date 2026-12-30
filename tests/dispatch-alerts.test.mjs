@@ -86,10 +86,36 @@ test("SMS is limited to orders and marked tests; provider failures are terminal"
   const {dispatch}=load("lib/dispatchAlerts",{
     "@/lib/alerts":load("lib/alerts",{},{}),
     "@/lib/supabase/admin":{getSupabaseAdminClient:()=>({rpc})},
-    "@/lib/alertSms":{sendSms:async flag=>{sent.push(flag);return flag?"sent":"failed";}}
+    "@/lib/alertSms":{crmConfigured:()=>false,sendSms:async flag=>{sent.push(flag);return flag?"sent":"failed";}}
   },{VERCEL_ENV:"production"});
   const r=await dispatch(new Request(site,{method:"POST",headers:{"x-alert-ticket":"b".repeat(64)}}));
   assert.equal(r.status,204);
   assert.deepEqual(sent,[false,true]);
   assert.deepEqual(results.sort(),["failed","failed","sent"]);
+});
+
+test("CRM requires a durable slot before delivery and fails closed on quota errors",async()=>{
+  const results=[],sent=[],claims=[];
+  const rpc=async(name,args)=>{
+    if(name==="consume_alert_ticket_v1")return {data:true};
+    if(name==="claim_owner_sms_v1"){
+      claims.push(args.p_job);
+      if(args.p_job==="2")throw Error("timeout");
+      if(args.p_job==="3")return {data:true,error:{}};
+      return {data:args.p_job==="4"};
+    }
+    if(args.p_action==="claim")return {data:{ok:true,items:["order","test","order","test","payment_success"].map((kind,i)=>({id:String(i+1),kind,channel:"sms",token:"t"}))}};
+    results.push(args.p_data);return {data:{ok:true}};
+  };
+  const {dispatch}=load("lib/dispatchAlerts",{
+    "@/lib/alerts":load("lib/alerts",{},{}),
+    "@/lib/supabase/admin":{getSupabaseAdminClient:()=>({rpc})},
+    "@/lib/alertSms":{crmConfigured:()=>true,sendSms:async(flag,id)=>{sent.push([flag,id]);return "sent";}}
+  },{VERCEL_ENV:"production"});
+  const r=await dispatch(new Request(site,{method:"POST",headers:{"x-alert-ticket":"a".repeat(64)}}));
+  assert.equal(r.status,204);
+  assert.deepEqual(claims,["1","2","3","4"]);
+  assert.deepEqual(sent,[[true,"4"]]);
+  assert.equal(results.length,5);
+  assert.equal(results.filter(x=>x.result==="failed").length,4);
 });

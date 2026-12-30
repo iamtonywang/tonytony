@@ -1,7 +1,7 @@
 import "server-only";
 import {events,type Kind} from "@/lib/alerts";
 import {sendAlert} from "@/lib/alertTransport";
-import {sendSms} from "@/lib/alertSms";
+import {crmConfigured,sendSms} from "@/lib/alertSms";
 import {getSupabaseAdminClient} from "@/lib/supabase/admin";
 
 type Job={id:string;token:string;kind:Kind;channel:"email"|"push"|"sms";device?:{endpoint:string;auth:string;p256dh:string}};
@@ -18,11 +18,21 @@ export async function dispatch(request: Request) {
     const batch=await db.rpc("alert_worker_v1",{p_action:"claim",p_data:{limit:10}});
     if(batch.error||!batch.data?.ok||!Array.isArray(batch.data.items))return reply(503);
     const jobs:Job[]=batch.data.items;
+    async function deliverSms(job:Job):Promise<"sent"|"failed"|"unconfigured"> {
+      if(job.kind!=="order"&&job.kind!=="test")return "failed";
+      try {
+        if(crmConfigured()){
+          const slot=await db.rpc("claim_owner_sms_v1",{p_job:String(job.id)});
+          if(slot.error||slot.data!==true)return "failed";
+        }
+        return await sendSms(job.kind==="test",String(job.id));
+      }catch{return "failed";}
+    }
     // SMS leases are never retried automatically, even if acknowledgement fails.
     const outcomes=await Promise.allSettled(jobs.map(async job=>{
       const d=job.device;
       const result=job.channel==="sms"
-        ? (job.kind==="order"||job.kind==="test" ? await sendSms(job.kind==="test",String(job.id)) : "failed")
+        ? await deliverSms(job)
         : Object.hasOwn(events,job.kind) ? await sendAlert({
         id:String(job.id),channel:job.channel,test:job.kind==="test",
         title:"TONYWANG · "+events[job.kind][1],

@@ -211,7 +211,7 @@ export default function InboxView(){
           onClick={()=>update("settings",{email:!box.settings.email})}>
           {box.settings.email?(ko?"이메일 끄기":"Disable email"):(ko?"이메일 켜기":"Enable email")}</button>
         <p>SMS · {box.smsReady?(box.settings.sms?(ko?"켜짐":"Enabled"):(ko?"꺼짐":"Disabled")):(ko?"발신번호 및 서비스 인증 대기":"Sender and service setup pending")}</p>
-        <p>{ko?"문자는 주문 접수 시에만 발송합니다. 시험 문자도 비용이 발생할 수 있습니다. 중복 과금을 막기 위해 문자는 다시 보내지 않습니다.":"SMS is for new orders only. Charges may apply, including tests. SMS is not retried."}</p>
+        <p>{ko?"문자는 주문 접수 시에만 발송합니다. 쇼핑몰의 CRM 요청은 시험 포함 월 최대 48회입니다. 문자 요금은 별도이며 자동 재발송하지 않습니다. 전송 접수 후 최종 발송 결과는 SOLAPI에서 확인하세요.":"SMS is for new orders only. The store allows up to 48 CRM requests per month including tests. SMS charges apply. No automatic retries. Check SOLAPI for delivery results after acceptance."}</p>
         <button disabled={busy||(!box.smsReady&&!box.settings.sms)}
           onClick={()=>update("settings",{sms:!box.settings.sms})}>
           {box.settings.sms?(ko?"문자 끄기":"Disable SMS"):(ko?"문자 켜기":"Enable SMS")}</button>
