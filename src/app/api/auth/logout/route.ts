@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clearIdle } from "@/lib/idleSession";
 
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -11,6 +12,8 @@ export async function POST() {
       { status: 500 },
     );
   }
-  return NextResponse.json({ ok: true }, { status: 200 });
+  const response = NextResponse.json({ ok: true }, { status: 200 });
+  clearIdle(response);
+  return response;
 }
 

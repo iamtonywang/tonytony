@@ -1,6 +1,9 @@
 import { LanguageProvider } from "@/lib/language";
 import { getLanguage } from "@/lib/languageServer";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { IDLE_COOKIE, readIdle } from "@/lib/idleSession";
+import IdleSession from "@/components/IdleSession";
 import Header from "@/components/sections/Header";
 import Footer from "@/components/sections/Footer";
 import { getHeaderSession } from "@/components/sections/Header/_server/getHeaderSession";
@@ -21,6 +24,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const [headerSession, language] = await Promise.all([getHeaderSession(), getLanguage()]);
+  const idle = headerSession.isLoggedIn ? readIdle((await cookies()).get(IDLE_COOKIE)?.value) : null;
 
   return (
     <html lang={language} translate="no">
@@ -30,6 +34,7 @@ export default async function RootLayout({
         <meta name="naver-site-verification" content="3d65343f49b45e75cb45a504e891369ccf306bc3" />
       </head>
       <body>
+        <IdleSession tag={idle?.tag ?? null} remaining={idle?.remaining ?? 0} />
         <LanguageProvider value={language}>
         <Header {...headerSession} />
         <main>{children}</main>

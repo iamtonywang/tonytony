@@ -23,6 +23,7 @@
   gap: 2px 18px;
 }
 .policyLink { padding: 8px 0; }
+.footer[lang="ko"] .policyLink { font-size: 10pt; }
 .policyLink, .text a { text-decoration: underline; text-underline-offset: 4px; }
 .footer a:hover, .footer a:focus-visible { color: #ffe0b4; }
 .copyright { margin-top: 12px; font-size: .75rem; }

@@ -1,4 +1,5 @@
 import { databaseTarget } from "@/lib/supabase/target";
+import { clearIdle, IDLE_COOKIE, IDLE_MS, readIdle, sessionTag, writeIdle } from "@/lib/idleSession";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
@@ -138,11 +139,35 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 		h.set("x-store-admin-navigation", navigation ? "1" : "0");
 	}
 
+	const activity = pathname === "/api/auth/activity";
+	const privateHeaders = { "Cache-Control": "private, no-store" };
+	if (activity && (request.method !== "POST" || request.headers.get("sec-fetch-site") !== "same-origin" ||
+		!["touch", "check"].includes(request.headers.get("x-idle-action") ?? ""))) {
+		return NextResponse.json({ ok: false }, { status: 403, headers: privateHeaders });
+	}
+
+	const { url, anonKey } = config;
+	const authCookies = getSupabaseAuthCookies(request);
+	const idle = authCookies.length ? readIdle(request.cookies.get(IDLE_COOKIE)?.value, Date.now()) : null;
+	const expired = authCookies.length > 0 && (!idle || idle.expires <= Date.now());
+	const discard = () => {
+		for (const name of getSupabaseAuthCookies(request)) request.cookies.delete(name);
+		request.cookies.delete(IDLE_COOKIE);
+	};
+	if (expired) {
+		// Remove credentials before any refresh, Server Component or route handler.
+		// Revocation is best effort and must never log out another device.
+		if (idle && url && anonKey) {
+			const original = request.cookies.getAll();
+			const db = createServerClient(url, anonKey, { cookies: { getAll: () => original, setAll: () => {} } });
+			event.waitUntil(db.auth.signOut({ scope: "local" }).catch(() => undefined));
+		}
+		discard();
+	}
+
 	let supabaseResponse = NextResponse.next({
 		request,
 	});
-
-	const { url, anonKey } = config;
 
 	const shouldRecordVisit = shouldRecordDocument(request);
 	const rawVisitor = request.cookies.get(VISITOR_TOKEN_COOKIE)?.value ?? "";
@@ -200,11 +225,13 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 	});
 
 	let authUserId: string | null = null;
+	let tag: string | null = null;
 	try {
 		const { data: claimsData } = await supabase.auth.getClaims();
 		const sub = claimsData?.claims?.sub;
 		if (typeof sub === "string" && sub.trim().length > 0) {
 			authUserId = sub;
+			if (idle && !expired) tag = sessionTag(claimsData?.claims?.session_id);
 		}
 	} catch (error) {
 		authUserId = null;
@@ -225,6 +252,34 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 	}
 
 
+
+	const mismatch = idle && !expired && tag !== idle.tag;
+	if (mismatch) {
+		authUserId = null;
+		discard();
+		const visitor = supabaseResponse.cookies.get(VISITOR_TOKEN_COOKIE);
+		supabaseResponse = NextResponse.next({ request });
+		if (visitor) supabaseResponse.cookies.set(visitor);
+	}
+	if (activity) {
+		const now = Date.now();
+		const valid = idle && tag === idle.tag && idle.expires > now;
+		const same = valid && request.headers.get("x-idle-session") === tag;
+		// A suspended tab may deliver a trailing input long after it happened.
+		const age = Number(request.headers.get("x-idle-age") ?? 0);
+		const touch = same && request.headers.get("x-idle-action") === "touch" &&
+			Number.isSafeInteger(age) && age >= 0 && age <= 60_000 && now - age > idle.issued;
+		const result = NextResponse.json({ remaining: same ? (touch ? IDLE_MS - age : idle.expires - now) : 0 },
+			{ status: same ? 200 : 401, headers: privateHeaders });
+		for (const cookie of supabaseResponse.cookies.getAll()) result.cookies.set(cookie);
+		if (touch && tag) writeIdle(result, tag, now - age);
+		supabaseResponse = result;
+	}
+	// Do not overwrite new auth cookies set by a successful login on this request.
+	if ((expired || (mismatch && tag)) && !/^\/api\/auth\/(login|signup)\/?$/.test(pathname)) {
+		for (const name of authCookies) supabaseResponse.cookies.set(name, "", { path: "/", maxAge: 0 });
+		clearIdle(supabaseResponse);
+	}
 
 	if (shouldRecordVisit) {
 		let visitDateStr: string;

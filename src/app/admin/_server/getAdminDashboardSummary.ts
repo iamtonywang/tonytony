@@ -24,9 +24,16 @@ async function visits() {
   return { totalLabel: "—", subLabel: "방문 통계를 불러오지 못했습니다." };
 }
 
+// Start all four reads after the page has authenticated the owner. Each result
+// can be rendered independently without repeating an audited summary request.
+export function startDashboardReads() {
+  return { visits: visits(), users: counts("users"), orders: counts("orders"), refunds: counts("refunds") };
+}
+
 export async function getAdminDashboardSummary() {
+  const reads = startDashboardReads();
   const [traffic, users, orders, refunds] = await Promise.all([
-    visits(), counts("users"), counts("orders"), counts("refunds"),
+    reads.visits, reads.users, reads.orders, reads.refunds,
   ]);
   const alerts = orders && refunds ? {
     totalPendingCount: orders.pending! + refunds.pending!,

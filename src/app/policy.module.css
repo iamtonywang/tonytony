@@ -10,6 +10,9 @@
 }
 .article h1 { font-size: clamp(1.65rem, 5vw, 2.15rem); line-height: 1.35; }
 .article h2 { font-size: 1.18rem; margin-bottom: 10px; line-height: 1.55; }
+.article[lang="ko"],
+.article[lang="ko"] h1,
+.article[lang="ko"] h2 { font-size: 10pt; }
 .article section {
   margin-top: 26px;
   border-top: 1px solid #ffffff47;

@@ -37,7 +37,10 @@ test("public notices link to a real withdrawal section and private inbox",async(
 test("registered business address is distinct from return instructions",async()=>{
   const footer=await render(path+"Footer.tsx");
   assert.ok(footer.includes("(주)토니왕") && footer.includes("윤세은"));
-  assert.ok(footer.includes("사업장 소재지 경상북도 경산시 삼성현로 738, 3층 302호(유곡동)"));
+  assert.ok(footer.includes("사업장 소재지 서울시 성동구 성수1가 광나루로 196, 12층"));
+  const english=await render(path+"Footer.tsx","en");
+  assert.ok(english.includes("12F, 196 Gwangnaru-ro, Seongsu 1-ga, Seongdong-gu, Seoul"));
+  assert.doesNotMatch(footer+english,/삼성현로 738|Room 302/);
   assert.ok(!footer.includes("반품지 "+merchant.merchant.businessAddress));
 });
 test("privacy notice matches visitor cookie duration and existing contact",async()=>{
@@ -80,6 +83,7 @@ test("English notices preserve every legal link, deadline and contact",async()=>
     assert.match(korean,/lang="ko"/);
     const links=html=>Array.from(html.matchAll(/href="([^"]+)"/g),m=>m[1]).sort();
     assert.deepEqual(links(english),links(korean));
+    assert.deepEqual([...new Set(links(english).filter(link=>link.startsWith("mailto:")))],["mailto:heytonywang@gmail.com"]);
     for(const link of english.matchAll(/href="#([^"]+)"/g)) assert.ok(english.includes('id="'+link[1]+'"'));
   }
   const terms=await render("app/terms/page.tsx","en");

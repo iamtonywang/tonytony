@@ -8,7 +8,7 @@ export default async function Footer() {
     <footer className={styles.footer} lang="en">
       <div className={styles.text}>
         <p><strong>TONYWANG</strong> · Business registration No. {merchant.businessNumber}</p>
-        <p>Room 302, 3F, 738 Samseonghyeon-ro, Yugok-dong, Gyeongsan-si, Gyeongsangbuk-do</p>
+        <p>{merchant.businessAddressEn}</p>
         <p>Hosting by Vercel</p>
         <details className={styles.labs}>
           <summary>Registered business details in Korean</summary>

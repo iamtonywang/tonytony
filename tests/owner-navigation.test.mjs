@@ -25,6 +25,10 @@ for (const language of ["en", "ko"]) test("owner navigation and language control
   for (const isLoggedIn of [true, false]) for (const isAdmin of [true, false]) {
     const markup = renderToStaticMarkup(React.createElement(exports.default, {isLoggedIn, isAdmin}));
     assert.equal(markup.includes('href="/admin"'), isLoggedIn && isAdmin);
+    if (isLoggedIn && isAdmin) {
+      assert.match(markup, /<\/header><a href="\/admin">/);
+      assert.equal(markup.match(/href="\/admin"/g)?.length, 1);
+    }
     assert.equal(markup.includes(language === "en" ? "Admin dashboard" : "관리자 현황"), isLoggedIn && isAdmin);
     const switches = markup.match(/<button[^>]*lang="(?:ko|en)"[^>]*>/g) ?? [];
     assert.equal(switches.length, 2);

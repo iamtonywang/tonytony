@@ -45,7 +45,7 @@ export default function Header({ isLoggedIn, isAdmin }: { isLoggedIn: boolean; i
     }
   };
 
-  return (
+  const header = (
     <header className={styles.header} translate="no">
       <nav className={styles.nav} aria-label={ko ? "주 메뉴" : "Global navigation"}>
         <div className={styles.topRow}>
@@ -67,11 +67,6 @@ export default function Header({ isLoggedIn, isAdmin }: { isLoggedIn: boolean; i
             <span className={styles.menuIcon} />
           </button>
         </div>
-        {isLoggedIn && isAdmin && (
-          <Link className={styles.owner} href="/admin" prefetch={false} onClick={handleMenuClose}>
-            {ko ? "관리자 현황" : "Admin dashboard"}
-          </Link>
-        )}
         <div
           id="header-menu-row"
           className={`${styles.menuRow} ${isMenuOpen ? styles.menuRowOpen : ""}`}
@@ -120,5 +115,15 @@ export default function Header({ isLoggedIn, isAdmin }: { isLoggedIn: boolean; i
         </div>
       </nav>
     </header>
+  );
+
+  if (!isLoggedIn || !isAdmin) return header;
+  return (
+    <>
+      {header}
+      <Link className={styles.owner} href="/admin" prefetch={false} onClick={handleMenuClose}>
+        {ko ? "관리자 현황" : "Admin dashboard"}
+      </Link>
+    </>
   );
 }
