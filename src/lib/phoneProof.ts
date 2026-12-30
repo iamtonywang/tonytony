@@ -1,3 +1,4 @@
+import {sendOtp} from "@/lib/otpTransport";
 import { getSupabaseServerReadonlyClient } from "@/lib/supabase/server-readonly";
 import {createHmac, randomInt, randomUUID} from "node:crypto";
 import {isIP} from "node:net";
@@ -43,9 +44,8 @@ export async function issue(req:Request,purpose:Purpose,subject:string,phone:str
   if(gate.error) throw Error("OTP database");
   if(gate.data!==true) return NextResponse.json({ok:false},{status:429});
   const body=JSON.stringify({id,at:Date.now(),to:phone,code});
-  const result=await fetch(url,{method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8500),
-    headers:{"content-type":"application/json","x-sms-signature":createHmac("sha256",token).update(body).digest("hex")},body});
-  if(result.status!==200 || (await result.json()).accepted!==true) throw Error("OTP unavailable");
+  const accepted=await sendOtp(url,body,createHmac("sha256",token).update(body).digest("hex"));
+  if(!accepted) throw Error("OTP unavailable");
   const sent=await db.rpc("mobile_gate_v1",{op:"sent",...args});
   if(sent.error || sent.data!==true) throw Error("OTP expired");
   const res=NextResponse.json({ok:true});
