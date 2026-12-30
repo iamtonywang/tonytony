@@ -15,7 +15,7 @@ for (const language of ["en", "ko"]) test("owner navigation and language control
   const modules = {
     react: React, "react/jsx-runtime": jsx,
     "next/link": { default: ({href,children}) => React.createElement("a", {href}, children) },
-    "next/navigation": { usePathname: () => "/", useRouter: () => ({}) },
+    "next/navigation": { usePathname: () => "/", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() },
     "@/lib/productReturn": { accountLink: path => path },
     "@/lib/language": { useLanguage: () => language },
     "./Header.module.css": { default: {} },

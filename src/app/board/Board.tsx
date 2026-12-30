@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/language";
-import { accountLink } from "@/lib/productReturn";
+import { accountLink, boardPath } from "@/lib/productReturn";
 import styles from "./board.module.css";
 
 type Kind = "review" | "inquiry";
@@ -28,7 +29,8 @@ const messages = {
 
 export default function Board({ initial, readOnlyPreview = false }: { initial: Kind; readOnlyPreview?: boolean }) {
   const ko = useLanguage() === "ko";
-  const [active, setActive] = useState<Kind>(initial);
+  const search = useSearchParams();
+  const active: Kind = !search ? initial : boardPath(search.toString()) === "/board" ? "review" : "inquiry";
   const [visitedBoth, setVisitedBoth] = useState(false);
   return <div className={styles.board}>
     <h1>{ko ? "게시판" : "Board"}</h1>
@@ -40,7 +42,10 @@ export default function Board({ initial, readOnlyPreview = false }: { initial: K
     <nav aria-label={ko ? "게시판 선택" : "Board sections"}>
       {(["review","inquiry"] as const).map(kind =>
         <button key={kind} type="button" aria-pressed={active === kind} onClick={() => {
-          if (kind !== active) { setActive(kind); setVisitedBoth(true); }
+          if (kind === active) return;
+          setVisitedBoth(true);
+          // Keep drafts mounted and share the selected tab with the header login link.
+          window.history.replaceState(null, "", kind === "inquiry" ? "/board?tab=inquiry" : "/board");
         }}>
           {kind === "review" ? ko ? "구매 후기" : "Reviews" : ko ? "내 문의" : "My inquiries"}
         </button>)}

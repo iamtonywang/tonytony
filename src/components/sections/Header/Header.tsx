@@ -2,8 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { accountLink } from "@/lib/productReturn";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { accountLink, boardPath } from "@/lib/productReturn";
 import { useLanguage, setLanguage } from "@/lib/language";
 import styles from "./Header.module.css";
 
@@ -19,6 +19,8 @@ export default function Header({ isLoggedIn, isAdmin }: { isLoggedIn: boolean; i
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+  const search = useSearchParams();
+  const destination = pathname === "/board" ? boardPath(search.toString()) : pathname;
 
   const handleMenuToggle = () => {
     setIsMenuOpen((prev) => !prev);
@@ -84,7 +86,7 @@ export default function Header({ isLoggedIn, isAdmin }: { isLoggedIn: boolean; i
             {ko ? "게시판" : "Board"}
           </Link>
           {!isLoggedIn ? (
-            <Link prefetch={isLoggedIn ? false : null} href={accountLink("/login", pathname)} className={styles.link} onClick={handleMenuClose}>
+            <Link prefetch={isLoggedIn ? false : null} href={accountLink("/login", destination)} className={styles.link} onClick={handleMenuClose}>
               {ko ? "로그인" : "Login"}
             </Link>
           ) : (

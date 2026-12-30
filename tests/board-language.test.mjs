@@ -18,6 +18,14 @@ function load(path, mocks = {}) {
   return exports;
 }
 const redirects = load("src/lib/productReturn.ts");
+test("the header and board share only the exact inquiry return path", () => {
+  for (const query of ["", "tab=review", "tab=inquiry&tab=inquiry", "tab=inquiry&redirect=/admin"]) {
+    assert.equal(redirects.boardPath(query), "/board");
+  }
+  for (const path of ["/login", "/signup"]) {
+    assert.equal(redirects.accountLink(path, redirects.boardPath("tab=inquiry")), path + "?returnTo=%2Fboard%3Ftab%3Dinquiry");
+  }
+});
 test("board sign-in allows only exact board and private inbox paths", () => {
   for (const path of ["/board", "/board?tab=inquiry"]) {
     assert.equal(redirects.accountLink("/login", path), "/login?returnTo=" + encodeURIComponent(path));
@@ -30,6 +38,7 @@ test("board sign-in allows only exact board and private inbox paths", () => {
 test("English and Korean board notices explain buyer eligibility before loading any posts", () => {
   const language = load("src/lib/language.tsx");
   const Board = load("src/app/board/Board.tsx", {
+    "next/navigation": { useSearchParams: () => null },
     "@/lib/language": language, "@/lib/productReturn": redirects, "./board.module.css": { default: {} },
   }).default;
   const render = (lang, initial) => renderToStaticMarkup(createElement(language.LanguageContext.Provider,
