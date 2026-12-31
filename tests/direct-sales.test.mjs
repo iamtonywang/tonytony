@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import vm from "node:vm";
 import ts from "typescript";
@@ -256,24 +256,24 @@ test("U10 and dashboard totals", async () => {
   assert.equal((await load(adminPath + "getAdminSession").getAdminSession()).isAdmin, false);
 });
 
-const retired = {
-  GET: ["partner/settlements", "partner/settlement-requests", "partner/point-logs", "partner/bank-account",
-    "mypage/partner", "admin/partners/list", "admin/partners/detail/[loginId]", "admin/partners/applications",
-    "admin/settlements/list", "admin/settlements/detail", "admin/orders/detail/[orderNumber]"],
-  POST: ["partner/settlement-requests", "admin/partners/approve", "admin/partners/block", "admin/partners/codes/issue",
-    "admin/partners/codes/deactivate", "admin/settlements/approve", "admin/settlements/pay", "admin/settlements/reject"],
-};
-for (const [method, paths] of Object.entries(retired)) {
-  for (const path of paths) test(method + " " + path, async () => {
-    const { load, reads } = fixture("active", "active");
-    const res = await load("@/app/api/" + path + "/route")[method]();
-    assert.equal(res.status, 410);
-    assert.equal(res.headers.get("cache-control"), "no-store");
-    assert.deepEqual(reads, []);
-  });
+test("legacy admin order detail remains closed without reading data", async () => {
+  const { load, reads } = fixture("active", "active");
+  const res = await load("@/app/api/admin/orders/detail/[orderNumber]/route").GET();
+  assert.equal(res.status, 410);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  assert.deepEqual(reads, []);
+});
+for (const path of [
+  "partner/settlements", "partner/settlement-requests", "partner/point-logs", "partner/bank-account",
+  "mypage/partner", "admin/partners/list", "admin/partners/detail/[loginId]", "admin/partners/applications",
+  "admin/settlements/list", "admin/settlements/detail", "admin/partners/approve", "admin/partners/block",
+  "admin/partners/codes/issue", "admin/partners/codes/deactivate", "admin/settlements/approve",
+  "admin/settlements/pay", "admin/settlements/reject",
+]) {
+  test("removed API " + path, () => assert.equal(existsSync("src/app/api/" + path + "/route.ts"), false));
 }
 for (const path of ["partner", "admin/partners", "admin/settlements"]) {
-  test("page " + path, () => assert.throws(() => fixture().load("@/app/" + path + "/page").default(), /404/));
+  test("removed page " + path, () => assert.equal(existsSync("src/app/" + path + "/page.tsx"), false));
 }
 
 for (const role of ["operator", "super_admin", "cs_manager", "settlement_manager"]) {
