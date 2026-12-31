@@ -77,8 +77,12 @@ test("admin alert mutations use the session, reject other origins and unavailabl
   const {POST}=load("app/api/admin/alerts/route",{
     "@/app/admin/_server/getAdminSession":{getAdminSession:async()=>({isAdmin,userId:17})},
     "@/lib/supabase/admin":{getSupabaseAdminClient:()=>({rpc:async(_,a)=>{
-      calls.push(a);return {data:{ok:true,devices:[{id:"9",time:"now",endpoint:"secret"}]}};
-    }})},
+      calls.push(a);return {data:{ok:true,items:[{kind:"exchange_request",ref:"9007199254740993"},{kind:"review",ref:"9007199254740993"}],devices:[{id:"9",time:"now",endpoint:"secret"}]}};
+    },from:table=>({select:columns=>({in:async(key,ids)=>{
+      assert.equal(table,"orders"); assert.equal(columns,"ref:id::text,order_number");
+      assert.equal(key,"id");assert.deepEqual(ids,["9007199254740993"]);
+      return {data:[{ref:ids[0],order_number:"ORD-1234567890123-ABC123"}]};
+    }})})})},
     "@/lib/alertSms":{smsReady:()=>false},
     "@/lib/alertTransport":{pushReady:()=>false,emailReady:()=>false,emailTestReady:()=>true}
   },{});
@@ -94,6 +98,8 @@ test("admin alert mutations use the session, reject other origins and unavailabl
   assert.equal((await call({action:"test",channel:"sms"})).status,400);
   assert.equal((await call({action:"settings",push:false,email:false,sms:true})).status,400);
   const body=await (await call({action:"list",userId:1})).json();
+  assert.equal(body.items[0].orderNumber,"ORD-1234567890123-ABC123");
+  assert.equal(body.items[1].orderNumber,undefined);
   assert.deepEqual(body.devices,[{id:"9",time:"now"}]);
   assert.deepEqual(calls,[{p_actor:17,p_action:"list",p_data:{}},{p_actor:17}]);
   assert.equal((await call({action:"settings",sms:false})).status,200);

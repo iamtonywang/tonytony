@@ -8,6 +8,7 @@ import { carrierPage } from "@/lib/carriers";
 import styles from "./Fulfillment.module.css";
 
 const labelsKo: Record<string, string> = {
+  r_sendback:"반품 거절 상품 반송", r_sentback:"반품 거절 상품 배송 완료",
   x_collect:"교환 회수 접수", x_receive:"교환품 입고", x_inspect:"교환 검수 통과",
   x_ship:"동일 상품 재발송", x_deliver:"교환품 배송 완료", x_reject:"교환 거절",
   x_sendback:"교환 거절 및 원상품 반송", x_sentback:"원상품 반송 배송 완료",
@@ -21,6 +22,7 @@ const labelsKo: Record<string, string> = {
 };
 
 const labelsEn: Record<string, string> = {
+  r_sendback:"Ship declined return back", r_sentback:"Confirm delivery of declined return",
   x_collect:"Schedule exchange pickup", x_receive:"Receive exchange item", x_inspect:"Approve exchange inspection",
   x_ship:"Ship replacement", x_deliver:"Confirm replacement delivery", x_reject:"Decline exchange",
   x_sendback:"Decline exchange and send original item back", x_sentback:"Confirm delivery of original item",
@@ -45,11 +47,13 @@ type Snapshot = {
   product: string; amount: number; quantity: number; actions: string[];
   deliveryTerms?: null | { base:number; extra:number; returnFee:number; exchangeFee:number; delivery:string; returns:string; returnAddress:string };
   exchangeStatus?: string|null; exchangeReference?: string|null;
+  returnsPending?: boolean;
   destination: null | { name: string; phone: string; zip: string; address: string; detail: string | null };
   events: Array<{ action: string; at: string; carrier: string | null; tracking: string | null; reason: string | null }>;
 };
 
 const guidanceKo: Record<string,string> = {
+  r_sentback:"반품이 거절된 상품의 반송 배송이 완료됐습니다.",
   x_collect:"교환 회수가 접수됐습니다. 회수 운송장을 확인하세요.",
   x_receive:"교환품이 입고됐습니다. 검수 전입니다.",
   x_inspect:"검수가 끝났습니다. 교환품 발송 전입니다.",
@@ -70,6 +74,7 @@ const guidanceKo: Record<string,string> = {
 };
 
 const guidanceEn: Record<string,string> = {
+  r_sentback:"The declined return was delivered back to you.",
   x_collect:"Exchange pickup scheduled. Check the pickup tracking number.",
   x_receive:"We received your item for exchange and will inspect it.",
   x_inspect:"Inspection complete. Your replacement is awaiting shipment.",
@@ -197,7 +202,7 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
   const [notice, setNotice] = useState("");
   const lock = useRef(false);
   const submission = useRef({ input: "", key: "" });
-  const pickup = ["ship","collect","x_ship","x_collect","x_sendback"].includes(choice);
+  const pickup = ["ship","collect","x_ship","x_collect","x_sendback","r_sendback"].includes(choice);
   const pending = detail?.events.at(-1)?.action === "refund";
   const help = guidance[detail?.events.at(-1)?.action ?? ""];
   const title = (name: string) => name === "refund" && pending ? (ko ? "결제사 결과 재조회" : "Recheck refund with provider") : labels[name] ?? name;
@@ -235,7 +240,12 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
         {detail.refundStatus && (ko ? " · 환불 " : " · Refund ") + statusText(detail.refundStatus, lang)}</p>
       {detail.destination && <address>{detail.destination.name} · {detail.destination.phone}<br />
         ({detail.destination.zip}) {detail.destination.address} {detail.destination.detail}</address>}
-      {!admin && help && <p>{help}</p>}
+      {detail.returnsPending ? <p role="status">
+        {detail.events.at(-1)?.action === "r_sendback"
+          ? ko ? "반품이 거절된 상품을 반송 중입니다. 아래 운송장을 확인하세요." : "The declined return is on its way back. See tracking below."
+          : ko ? "검수 후 반품이 거절되어 상품 반송을 기다리고 있습니다." : "The return was declined after inspection. The item is awaiting shipment back."}
+        {ko ? " 반송 완료 전에는 반품·교환을 다시 신청할 수 없습니다." : "New returns and exchanges are unavailable until delivery."}
+      </p> : !admin && help && <p>{help}</p>}
       <ReceiptTerms lang={lang} terms={detail.deliveryTerms} />
       {admin && detail.exchangeReference && <p>{ko ? "교환 문의" : "Exchange inquiry"} #{detail.exchangeReference} · {detail.exchangeStatus==="answered" ? ko ? "답변 완료" : "Answered" : detail.exchangeStatus==="hidden" ? ko ? "숨김" : "Hidden" : ko ? "답변 대기" : "Awaiting reply"}</p>}
       {detail.events.length > 0 && <ol>{detail.events.map((event, i) => <li key={i}>
@@ -251,6 +261,8 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
           {detail.actions.map(a => <option key={a} value={a}>{title(a)}</option>)}
         </select></label>
         {choice && <>
+          {choice==="r_sendback" && <p>{ko ? "반송 이력을 확인하고 실제 인계한 새 운송장을 등록하세요. 재고와 결제 금액은 유지됩니다." : "Check prior shipments and enter the new tracking number after handover. Stock and payment will stay unchanged."}</p>}
+          {choice==="reject" && detail.events.at(-1)?.action==="inspect" && <p>{ko ? "거절 후 원상품 반송과 배송 완료를 별도로 기록해야 합니다." : "After declining, record the shipment back and confirm its delivery."}</p>}
           {choice==="x_receive" && <p>{ko ? "회수품은 판매 가능 재고에 자동으로 추가되지 않습니다." : "Received items are not automatically returned to saleable stock."}</p>}
           {choice==="x_reject" && <p>{ko ? "회수 여부를 확인하고 고객에게 처리 방법을 안내하세요. 교환 거절만으로 재고나 환불 내역이 바뀌지 않습니다." : "Check pickup status and advise the customer. Declining an exchange does not change stock or refund records."}</p>}
           {choice==="x_ship" && <p>{ko ? "새 운송장으로 동일 상품 "+detail.quantity+"개를 발송하고 재고에서 차감합니다." : "Ship the same product with a new tracking number. Stock will decrease by "+detail.quantity+"."}</p>}
@@ -265,7 +277,7 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
           <button disabled={busy} type="submit">{title(choice)}</button>
         </>}
       </form> : <p>{ko ? "현재 가능한 추가 처리가 없습니다." : "No further actions are available right now."}</p>}
-      {!admin && <Exchange orderNumber={orderNumber} detail={detail} busy={busy}/>}
+      {!admin && !detail.returnsPending && <Exchange orderNumber={orderNumber} detail={detail} busy={busy}/>}
     </>}
   </section>;
 }

@@ -170,8 +170,9 @@ function List({ kind, ko }: { kind: Kind; ko: boolean }) {
           <label>{ko ? "내용" : "Message"}<textarea required maxLength={4000} rows={6} value={draft.content}
             onChange={e => setDraft({...draft, content: e.target.value})} placeholder={ko ? "개인정보는 입력하지 마세요." : "Please leave out personal information."} /></label>
           {inquiry ? <small>{ko ? "문의와 답변은 본인과 담당 관리자만 확인합니다." : "Only you and the store owner can see this conversation."}</small> :
+            <><small>{ko ? "후기는 해당 상품의 가장 최근 후기 작성 가능 구매 건에 한 번만 등록할 수 있습니다." : "You can review only the most recent eligible purchase of this product, once."}</small>
             <label><input type="checkbox" checked={draft.secret} onChange={e => setDraft({...draft, secret: e.target.checked})} />
-              {ko ? " 비공개 후기 (해제하면 전체 공개)" : " Private review (uncheck to make it public)"}</label>}
+              {ko ? " 비공개 후기 (해제하면 전체 공개)" : " Private review (uncheck to make it public)"}</label></>}
           <button type="submit" className={styles.write}>{busy ? ko ? "등록 중…" : "Sending…" : inquiry ? ko ? "문의 등록" : "Send inquiry" : ko ? "후기 등록" : "Post review"}</button>
         </fieldset>
       </form>}

@@ -19,7 +19,7 @@ export const events = {
 export type Kind = keyof typeof events;
 export type Delivery = "off" | "pending" | "sending" | "sent" | "failed";
 export type Inbox = {
-  items: { id:string; kind:Kind; ref:string; time:string; read:boolean; push:Delivery; email:Delivery; sms:Delivery }[];
+  items: { id:string; kind:Kind; ref:string; orderNumber?:string; time:string; read:boolean; push:Delivery; email:Delivery; sms:Delivery }[];
   unread:number; more:boolean; pending:number; failed:number;
   settings:{push:boolean;email:boolean;sms:boolean}; devices:{id:string;time:string}[];
   smsReady:boolean;

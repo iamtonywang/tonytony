@@ -24,6 +24,7 @@ export default function SignupForm({destination}: {destination: string}) {
   const [phone, setPhone] = useState("");
 
   const [error, setError] = useState<string | null>(null);
+  const [retryCode, setRetryCode] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -42,6 +43,7 @@ export default function SignupForm({destination}: {destination: string}) {
     if (isSubmitting) return;
 
     setError(null);
+    setRetryCode(false);
     setSuccess(null);
 
     const loginIdTrimmed = loginId.trim();
@@ -61,6 +63,9 @@ export default function SignupForm({destination}: {destination: string}) {
       return;
     }
 
+    const otp = e.currentTarget.elements.namedItem("otp");
+    const submittedCode = new FormData(e.currentTarget).get("otp");
+    const unconfirmed = "가입 결과를 확인하지 못했습니다. 먼저 입력한 아이디와 비밀번호로 로그인해 보세요.";
     setIsSubmitting(true);
     try {
       const res = await fetch("/api/auth/signup", {
@@ -70,13 +75,13 @@ export default function SignupForm({destination}: {destination: string}) {
           login_id: loginIdTrimmed,
           password,
           phone: phoneTrimmed,
-          otp: new FormData(e.currentTarget).get("otp"),
+          otp: submittedCode,
         }),
       });
 
       const data: unknown = await res.json().catch(() => null);
-      if (!data || typeof data !== "object") {
-        setError("회원가입에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      if (!data || typeof data !== "object" || !("ok" in data) || "signupUnconfirmed" in data) {
+        setError(unconfirmed);
         return;
       }
 
@@ -95,9 +100,13 @@ export default function SignupForm({destination}: {destination: string}) {
         return;
       }
 
+      if (!("otpRejected" in data && data.otpRejected === true)) {
+        setRetryCode(true);
+        if (otp instanceof HTMLInputElement && otp.value === submittedCode) otp.value = "";
+      }
       setError(typeof message === "string" ? message : "회원가입에 실패했습니다.");
     } catch {
-      setError("회원가입에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      setError(unconfirmed);
     } finally {
       setIsSubmitting(false);
     }
@@ -163,6 +172,7 @@ export default function SignupForm({destination}: {destination: string}) {
             {error ? (
               <p role="alert" style={{ color: "#fff", background: "#612432" }}>
                 {ko ? error : authMessage(error)}
+                {retryCode && <><br/><Copy ko="다시 가입하려면 입력 내용을 확인하고 새 인증번호를 받아 주세요." en="Check your details and request a new code before trying to sign up again."/></>}
               </p>
             ) : null}
             {success ? <p style={{ color: "#e5ffdc" }}>{ko ? success : authMessage(success)}</p> : null}

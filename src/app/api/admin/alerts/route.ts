@@ -70,7 +70,17 @@ export async function POST(req: Request) {
     if(action==="count") return reply(200,{ok:true,unread:result.unread});
     if(action!=="list") return reply(200,{ok:true,id:result.id});
     const {items,unread,more,settings,devices,pending,failed}=result;
-    const overview=await db.rpc("sms_overview_v1",{p_actor:owner.userId});
+    // Exchange references are order IDs. Resolve only entries returned by the owner-only inbox.
+    type Item={kind:string;ref:string;orderNumber?:string};
+    const exchanges:Item[]=(items??[]).filter((item:Item)=>item.kind==="exchange_request" && id(item.ref));
+    const [overview,orders]=await Promise.all([
+      db.rpc("sms_overview_v1",{p_actor:owner.userId}),
+      exchanges.length?db.from("orders").select("ref:id::text,order_number").in("id",exchanges.map(x=>x.ref)):null
+    ]);
+    for(const item of exchanges){
+      const match=orders?.data?.find(row=>row.ref===item.ref);
+      if(match && /^ORD-[0-9]{13}-[A-Z0-9]{6}$/.test(match.order_number))item.orderNumber=match.order_number;
+    }
     return reply(200,{ok:true,items,unread,more,settings,pending,failed,smsOverview:overview.data??null,
       devices:devices.map(({id,time}:{id:string;time:string})=>({id,time})),
       key:pushReady()?process.env.VAPID_PUBLIC_KEY:null,emailReady:emailReady(),emailTestReady:emailTestReady(),smsReady:smsReady()});

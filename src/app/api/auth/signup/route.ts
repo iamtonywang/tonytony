@@ -73,7 +73,7 @@ export async function POST(req: Request) {
 
   if (req.headers.get("origin") !== new URL(req.url).origin ||
       !(await consume("signup", loginId, phone, body.otp).catch(() => false))) {
-    return NextResponse.json({ ok: false, message: "휴대전화 인증번호를 확인해 주세요." }, { status: 400 });
+    return NextResponse.json({ ok: false, otpRejected: true, message: "휴대전화 인증번호를 확인해 주세요." }, { status: 400 });
   }
   const supabase = await getSupabaseServerClient();
   const admin = getSupabaseAdminClient();
@@ -143,13 +143,16 @@ export async function POST(req: Request) {
   const { data, error } = await admin.auth.admin.createUser({
     email, password, email_confirm: true, app_metadata: { mobile_ticket: ticket.data },
   });
+  if (error && (!error.status || error.status >= 500) || !error && !data.user) {
+    return NextResponse.json({ok:false,signupUnconfirmed:true},{status:503});
+  }
   if (error || !data.user) return NextResponse.json({ ok: false, message: "회원가입에 실패했습니다." }, { status: 400 });
 
   const link = await admin.from("users").select("id").eq("auth_user_id",data.user.id)
     .eq("phone",phone).eq("login_id",loginId).eq("user_status","active").single();
   if (link.error || !link.data) {
     console.error("[signup][member-link-unconfirmed]");
-    return NextResponse.json({ok:false,message:"회원가입에 실패했습니다."},{status:503});
+    return NextResponse.json({ok:false,signupUnconfirmed:true},{status:503});
   }
   const response = NextResponse.json({ ok: true });
   const {data: signed} = await supabase.auth.signInWithPassword({email, password});

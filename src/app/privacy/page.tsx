@@ -21,7 +21,7 @@ export default async function PrivacyPage() {
       <section id="collection">
         <h2>1. What information do we use and why?</h2>
         <ul>
-          <li>Registration requires a login ID, password and mobile number. SOLAPI sends a verification code to your mobile number at registration and when you change the number. We check for duplicate accounts using the ID and phone number. An internal identifier derived from your login ID and your password are used for sign-in and identity verification.</li>
+          <li>Registration requires a login ID, password and mobile number. SOLAPI sends a verification code to your mobile number when you register, change your number, recover your login ID, or reset or change your password. We check for duplicate accounts using the ID and phone number. An internal identifier derived from your login ID and your password are used for sign-in and identity verification.</li>
           <li>We use the name, contact email, postal code and address you optionally provide to manage your profile and fill in order details. Your contact email is separate from your login ID.</li>
           <li>We use board posts, ratings, timestamps and author identifiers to publish reviews and answer inquiries. Other visitors can read public reviews. Inquiries about previous orders link to the order number you select.</li>
         </ul>
@@ -59,6 +59,7 @@ export default async function PrivacyPage() {
         <h2>4. External services and data processing</h2>
         <ul>
           <li>We use Vercel for hosting and server requests, and Supabase for member authentication and data storage.</li>
+          <li>Our relay on AWS in Seoul passes your mobile number and code to SOLAPI for SMS delivery. Codes expire after 3 minutes. Every 5 minutes, a cleanup job removes delivery queue records older than 1 minute and verification request records older than 24 hours. The relay checks for duplicate requests using delivery IDs and timestamps for 24 hours.</li>
           <li>Your browser may connect directly to Google Fonts and jsDelivr to load fonts.</li>
           <li>Choosing postal code lookup at checkout or in your profile opens Kakao’s postcode service, formerly Daum Postcode, in a new window. That service processes the search terms. You enter additional address details on this site.</li>
           <li>The card payment feature under preparation is configured to send the order number, order name, amount and customer identifier to the Toss Payments checkout window.</li>
@@ -92,7 +93,7 @@ export default async function PrivacyPage() {
       <section id="collection">
         <h2>1. 어떤 정보를 왜 사용하나요?</h2>
         <ul>
-          <li>가입에 필요한 항목은 아이디, 비밀번호, 휴대전화번호입니다. 가입하거나 휴대전화번호를 변경할 때 솔라피를 통해 해당 번호로 인증 문자를 보냅니다. 아이디와 전화번호로 중복 가입을 확인합니다. 아이디를 변환한 내부 인증용 식별자와 비밀번호로 로그인과 본인 확인을 처리합니다.</li>
+          <li>가입에 필요한 항목은 아이디, 비밀번호, 휴대전화번호입니다. 회원가입, 휴대전화번호 변경, 아이디 찾기, 비밀번호 재설정 및 변경 시 솔라피를 통해 해당 번호로 인증 문자를 보냅니다. 아이디와 전화번호로 중복 가입을 확인합니다. 아이디를 변환한 내부 인증용 식별자와 비밀번호로 로그인과 본인 확인을 처리합니다.</li>
           <li>회원이 추가로 입력한 이름, 연락 이메일, 우편번호와 주소는 회원정보 관리 및 주문 정보 입력에 사용합니다. 연락 이메일은 로그인 아이디와 별개입니다.</li>
           <li>게시판에 입력한 내용, 평점, 작성 일시와 작성자 식별정보를 후기 게시 및 문의 답변에 사용합니다. 공개로 작성한 후기는 다른 방문자도 읽을 수 있습니다. 이전 주문에 대한 문의에는 선택한 주문번호가 연결됩니다.</li>
         </ul>
@@ -130,6 +131,7 @@ export default async function PrivacyPage() {
         <h2>4. 외부 서비스와 정보 처리</h2>
         <ul>
           <li>Vercel은 사이트 호스팅과 서버 요청 처리에, Supabase는 회원 인증과 데이터 저장에 사용합니다.</li>
+          <li>AWS 서울 리전의 중계 서버를 통해 휴대전화번호와 인증번호를 솔라피에 전달하여 문자를 발송합니다. 인증번호는 3분간 유효합니다. 5분마다 발송 대기열에서 생성 후 1분이 지난 기록을, 인증 요청 목록에서 24시간이 지난 기록을 삭제합니다. 중계 서버에서는 발송 식별값과 시각으로 24시간 동안 중복 요청을 확인합니다.</li>
           <li>사이트 글꼴을 불러오는 과정에서 브라우저가 Google Fonts와 jsDelivr에 직접 연결될 수 있습니다.</li>
           <li>주문서나 회원정보에서 우편번호 찾기를 선택하면 카카오 우편번호 서비스(기존 다음 우편번호)가 새 창에서 열립니다. 검색어는 해당 서비스에서 처리하며 상세주소는 쇼핑몰에서 입력합니다.</li>
           <li>판매 준비 중인 카드 결제 기능은 토스페이먼츠 결제창에 주문번호, 주문명, 금액, 고객 식별값을 전달하도록 구성되어 있습니다.</li>

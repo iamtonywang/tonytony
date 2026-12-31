@@ -1,4 +1,5 @@
 const messages: Record<string, string> = {
+  "가입 결과를 확인하지 못했습니다. 먼저 입력한 아이디와 비밀번호로 로그인해 보세요.": "We couldn’t confirm sign-up. Try signing in with the ID and password you entered first.",
   "휴대전화 인증번호를 확인해 주세요.": "Check your SMS code or request a new one.",
   "잘못된 요청 형식입니다.": "Check the form and try again.",
   "로그인 ID를 입력해 주세요.": "Enter your login ID.",

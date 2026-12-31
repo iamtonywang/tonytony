@@ -59,7 +59,7 @@ function refundConfig(req: Request) {
 
 const memberActions = ["view", "request", "return", "cancel"];
 const adminActions = ["queue", "manage", "prepare", "ship", "deliver", "hold", "release", "approve", "reject",
-  "accept_return", "collect", "receive", "inspect", "refund", "restock",
+  "accept_return", "collect", "receive", "inspect", "refund", "restock", "r_sendback", "r_sentback",
   "x_collect", "x_receive", "x_inspect", "x_ship", "x_deliver", "x_reject", "x_sendback", "x_sentback"];
 const reply = (status: number, message: string, detail?: unknown) => Response.json(
   { ok: status === 200, message, detail }, { status, headers: { "Cache-Control": "private, no-store" } },
@@ -106,7 +106,7 @@ export async function fulfill(req: Request, fixedAction?: string) {
         return reply(400, "사유 또는 처리 근거를 입력해 주세요.");
       data.reason = body.reason.trim();
     }
-    if (["ship","collect","x_ship","x_collect","x_sendback"].includes(action)) {
+    if (["ship","collect","x_ship","x_collect","x_sendback","r_sendback"].includes(action)) {
       if (typeof body.carrier !== "string" || !body.carrier.trim() || body.carrier.length > 60 ||
           typeof body.tracking !== "string" || !body.tracking.trim() || body.tracking.length > 100)
         return reply(400, "택배사와 운송장을 입력해 주세요.");

@@ -6,7 +6,11 @@ import {recoverySubject} from "@/lib/customerRecovery";
 import {consume} from "@/lib/phoneProof";
 
 export async function POST(req:Request){
-  const reply=(status:number,login?:string)=>Response.json({ok:status===200,login},{status,headers:{"Cache-Control":"private, no-store"}});
+  let changeAttempted=false;
+  const reply=(status:number,login?:string)=>Response.json({
+    ok:status===200,login,
+    ...(status!==200 && changeAttempted ? {changeUnconfirmed:true} : {})
+  },{status,headers:{"Cache-Control":"private, no-store"}});
   if(req.headers.get("origin")!==new URL(req.url).origin || req.headers.get("sec-fetch-site")==="cross-site" ||
     req.headers.get("content-type")?.split(";")[0]!=="application/json" || Number(req.headers.get("content-length"))>4096)return reply(403);
   try {
@@ -39,6 +43,7 @@ export async function POST(req:Request){
     const args={p_phone:phone,p_login:id,p_auth:auth};
     const permit=await db.rpc("customer_identity_v1",{...args,p_stamp:stamp});
     if(permit.error || permit.data?.auth!==auth || !permit.data.ticket)return reply(400);
+    changeAttempted=true;
     const updated=await db.auth.admin.updateUserById(auth,{password,app_metadata:{shop_change:permit.data.ticket}});
     if(updated.error || updated.data.user?.id!==auth)return reply(503);
     const check=await db.rpc("customer_identity_v1",{...args,p_stamp:null});

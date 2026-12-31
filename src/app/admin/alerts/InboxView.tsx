@@ -248,10 +248,10 @@ export default function InboxView(){
       {box.items.map(item=>{
         const [en,kr,route]=events[item.kind];
         return <article className={css.item} key={item.id} data-new={!item.read}>
-          <div className={css.bar}><h2>{ko?kr:en}{item.kind!=="test" && " · #"+item.ref}</h2><time dateTime={item.time}>{time(item.time)}</time></div>
+          <div className={css.bar}><h2>{ko?kr:en}{item.kind!=="test" && (item.orderNumber?" · "+item.orderNumber:" · #"+item.ref)}</h2><time dateTime={item.time}>{time(item.time)}</time></div>
           <p className={css.meta}>{ko?"푸시":"Push"} · {status[item.push][lang]}　{ko?"이메일":"Email"} · {status[item.email][lang]}　SMS · {status[item.sms??"off"][lang]}</p>
           <div className={css.actions}>
-            {item.kind!=="test" && <Link href={"/admin/"+route} prefetch={false}>{ko?"관리 화면 열기":"Open records"}</Link>}
+            {item.kind!=="test" && <Link href={"/admin/"+route+(item.kind==="exchange_request" && item.orderNumber?"?order="+encodeURIComponent(item.orderNumber):"")} prefetch={false}>{ko?"관리 화면 열기":"Open records"}</Link>}
             {!item.read&&<button disabled={busy} onClick={()=>update("read",{id:item.id})}>{ko?"읽음 처리":"Mark read"}</button>}
             {item.kind!=="test"&&(item.push==="failed"||item.email==="failed")&&<button disabled={busy} onClick={()=>update("retry",{id:item.id})}>{ko?"푸시·이메일 재시도":"Retry push / email"}</button>}
           </div>

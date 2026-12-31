@@ -26,15 +26,23 @@ export default function Recovery({change}:{change:boolean}){
       setMessage(ko?"새 비밀번호와 확인 입력을 확인해 주세요. 기존 비밀번호와 다르게 입력하세요.":"Check the new password and confirmation. Choose a different password.");return;
     }
     setBusy(true);setMessage("");
+    const retry=ko?"회원정보와 입력 내용을 확인하고 새 인증번호로 다시 시도해 주세요.":"Check your details and request a new code before trying again.";
+    const uncertain=ko?"비밀번호 변경 여부를 확인하지 못했습니다. 먼저 새 비밀번호로 로그인해 보세요. 로그인이 되지 않으면 고객지원에 문의해 주세요.":"We couldn’t confirm the change. Try signing in with the new password first. If that fails, contact support.";
+    const otp=e.currentTarget.elements.namedItem("otp");
+    if(otp instanceof HTMLInputElement)otp.value="";
     try{
       const res=await fetch("/api/auth/recover",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
         purpose:mode,loginId:login,phone:fields.phone,otp:fields.otp,current:fields.current,password:fields.password
       })});
       const data=await res.json();
-      if(!res.ok || !data.ok) throw Error();
+      if(!res.ok || !data.ok) {
+        if(!find && (data.changeUnconfirmed || data.ok!==false))throw Error();
+        setMessage(retry);
+        return;
+      }
       setDone(true);
       setMessage(find?(ko?"로그인 아이디 · ":"Login ID · ")+data.login:(ko?"비밀번호가 변경됐습니다. 다시 로그인해 주세요.":"Password updated. Sign in again."));
-    }catch{setMessage(ko?"확인하지 못했습니다. 회원정보를 확인하고 새 인증번호로 다시 시도해 주세요.":"Unable to verify. Check your details and request a new code.");}
+    }catch{setDone(!find);setMessage(find?retry:uncertain);}
     finally{setBusy(false);}
   }}>
    <fieldset disabled={busy}>

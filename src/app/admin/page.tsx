@@ -61,7 +61,7 @@ async function RecordCard({ area, result, ko }: {
   if (!count) return <p className={styles.card} role="alert">{ko ? "일부 통계를 불러오지 못했습니다." : "Some statistics are unavailable."}</p>;
   if (area === "orders") return <Link prefetch={false} href="/admin/orders" className={styles.card}>{ko ? "주문 내역" : "Orders"}<strong>{count.total}{ko ? "건" : ""}</strong><small>{ko ? "결제 대기" : "Awaiting payment"} {count.pending}{ko ? "건" : ""}</small><NavigationStatus /></Link>;
   if (area === "refunds") return <Link prefetch={false} href="/admin/refunds" className={styles.card}>{ko ? "취소·환불" : "Cancellations & refunds"}<strong>{ko ? "요청" : "Requested"} {count.pending}{ko ? "건" : ""}</strong><small>{ko ? "승인" : "Approved"} {count.approved}{ko ? "건 · 전체" : " · Total"} {count.total}{ko ? "건" : ""}</small><NavigationStatus /></Link>;
-  return <Link prefetch={false} href="/admin/users" className={styles.card}>{ko ? "회원" : "Members"}<strong>{count.total}{ko ? "명" : ""}</strong><small>{ko ? "최근 7일 가입" : "Joined in the last 7 days"} {count.recent}{ko ? "명" : ""}</small><NavigationStatus /></Link>;
+  return <Link prefetch={false} href="/admin/users" className={styles.card}>{ko ? "회원" : "Members"}<strong>{count.total}{ko ? "명" : ""}</strong><small>{ko ? "최근 7일 가입" : "Joined in the last 7 days"} {count.recent}{ko ? "명" : ""} · {ko ? "탈퇴 제외" : "Excludes closed accounts"}</small><NavigationStatus /></Link>;
 }
 
 async function StoreCards({ result, ko }: StoreProps) {

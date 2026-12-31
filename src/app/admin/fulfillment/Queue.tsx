@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import Fulfillment, { operation, statusText } from "@/components/Fulfillment";
 import styles from "@/components/Fulfillment.module.css";
 
-type Row = { orderNumber: string; orderStatus: string; refundStatus: string | null; orderedAt: string };
+type Row = { orderNumber: string; orderStatus: string; refundStatus: string | null; orderedAt: string; returnsPending?: boolean };
 
 export default function Queue({initial=""}:{initial?:string}) {
   const lang = useLanguage();
@@ -37,11 +37,12 @@ export default function Queue({initial=""}:{initial?:string}) {
     <p role="status">{message}</p>
     {items.slice(0,20).map(row => <div key={row.orderNumber}>
       <button type="button" onClick={() => setNumber(row.orderNumber)}>{row.orderNumber}</button>
+      {row.returnsPending && <strong>{ko ? " · 반송 미완료" : " · Return shipment outstanding"}</strong>}
       {" "}{statusText(row.orderStatus, lang)} · {row.refundStatus ? (ko ? "환불" : "Refunds") + " " + statusText(row.refundStatus, lang) : (ko ? "환불 없음" : "No refund")} · {new Date(row.orderedAt).toLocaleString(ko ? "ko-KR" : "en-US")}
     </div>)}
     {page > 0 && <button type="button" onClick={() => load(page - 1)}>{ko ? "이전" : "Previous"}</button>}
     {items.length > 20 && <button type="button" onClick={() => load(page + 1)}>{ko ? "다음" : "Next"}</button>}
     {number && <><h2>{number}</h2><Fulfillment key={number} orderNumber={number} admin onUpdate={detail => setItems(rows => rows.map(row =>
-      row.orderNumber === number ? { ...row, orderStatus: detail.orderStatus, refundStatus: detail.refundStatus } : row))} /></>}
+      row.orderNumber === number ? { ...row, orderStatus: detail.orderStatus, refundStatus: detail.refundStatus, returnsPending: detail.returnsPending } : row))} /></>}
   </div>;
 }
