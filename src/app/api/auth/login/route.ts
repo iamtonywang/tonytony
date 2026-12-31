@@ -104,7 +104,8 @@ export async function POST(req: Request) {
   }
 
   const authUserId = signInData?.user?.id ?? null;
-  if (!authUserId) {
+  if (!authUserId || !signInData.session) {
+    await supabase.auth.signOut({ scope: "local" });
     return NextResponse.json(
       { ok: false, message: "로그인에 실패했습니다." },
       { status: 400 },
@@ -119,6 +120,7 @@ export async function POST(req: Request) {
     .limit(1);
 
   if (usersFetchError) {
+    await supabase.auth.signOut({ scope: "local" });
     return NextResponse.json(
       { ok: false, message: "로그인 후 사용자 정보를 확인하지 못했습니다." },
       { status: 500 },

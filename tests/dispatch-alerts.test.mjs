@@ -95,7 +95,7 @@ test("admin alert mutations use the session, reject other origins and unavailabl
   assert.equal((await call({action:"settings",push:false,email:false,sms:true})).status,400);
   const body=await (await call({action:"list",userId:1})).json();
   assert.deepEqual(body.devices,[{id:"9",time:"now"}]);
-  assert.deepEqual(calls,[{p_actor:17,p_action:"list",p_data:{}}]);
+  assert.deepEqual(calls,[{p_actor:17,p_action:"list",p_data:{}},{p_actor:17}]);
   assert.equal((await call({action:"settings",sms:false})).status,200);
   assert.deepEqual(calls.at(-1).p_data,{sms:false});
   assert.equal((await call({action:"settings",sms:true})).status,400);

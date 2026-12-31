@@ -15,9 +15,10 @@ export function worker(env,relay,post) {
     if(!resp.ok) throw Error("queue unavailable");
     return resp.json();
   }
-  return async ()=>{
+  return async (picked)=>{
     const row=await poll();
     if(!row)return false;
+    picked?.();
     const {id,envelope}=row;
     if(!/^[a-f0-9-]{36}$/.test(id)||typeof envelope!=="string"||envelope.length>512)throw Error("bad envelope");
     const value=Buffer.from(envelope,"base64");
@@ -32,14 +33,50 @@ export function worker(env,relay,post) {
     return true;
   };
 }
+export async function heartbeat(relay,token,post){
+  let health={balance:null,orders:false,healthy:false};
+  try{health={...await relay.status(),healthy:true}}catch{/* report failure without diagnostic data */}
+  const body=JSON.stringify({at:Date.now(),...health});
+  const signature=createHmac("sha256",token).update("health-v1:"+body).digest("hex");
+  const response=await post("https://www.iamtonywang.com/api/alerts/relay",{
+    method:"POST",redirect:"error",signal:AbortSignal.timeout(6000),
+    headers:{"Content-Type":"application/json","X-Relay-Status":signature},body
+  });
+  if(!response.ok)throw Error("status rejected");
+}
+// Only fan out after work arrives. Each slot owns a busy flag; SQLite claims are shared.
+export function createPool(env,db,post){
+  const holds=[];
+  const runners=Array.from({length:12},()=>worker(env,createRelay(db,env,post,holds),post));
+  const active=new Set();
+  let onIdle;
+  async function poll(){
+    const run=runners.find(fn=>!active.has(fn));
+    if(!run)return 100;
+    active.add(run);
+    return new Promise(resolve=>{
+      // A picked job should not block polling while SOLAPI is busy.
+      run(()=>resolve(10)).then(found=>resolve(found?10:3200),()=>{
+        console.error("SMS worker request unavailable");resolve(3000);
+      }).finally(()=>{active.delete(run);if(!active.size)onIdle?.();});
+    });
+  }
+  return {poll,drain:()=>active.size?new Promise(resolve=>{onIdle=resolve;}):Promise.resolve()};
+}
 if(import.meta.main) {
   const db=new DatabaseSync(process.env.OTP_RELAY_DB,{open:true});
-  const run=worker(process.env,createRelay(db,process.env,fetch),fetch);
-  let failures=0;
-  for(;;) {
-    let delay=3200;
-    try {if(await run())delay=100;failures=0;}
-    catch {if(++failures===3)console.error("OTP worker unavailable");delay=Math.min(30000,3000*failures);}
-    await new Promise(resolve=>setTimeout(resolve,delay));
+  const relay=createRelay(db,process.env,fetch);
+  const pool=createPool(process.env,db,fetch);
+  let nextReport=0;
+  let stopping=false;
+  process.once("SIGTERM",()=>{stopping=true;});
+  while(!stopping) {
+      const delay=await pool.poll();
+      if(Date.now()>=nextReport){
+        nextReport=Date.now()+300000;
+        void heartbeat(relay,process.env.OTP_RELAY_TOKEN,fetch).catch(()=>console.error("SMS status unavailable"));
+      }
+      if(!stopping)await new Promise(resolve=>setTimeout(resolve,delay));
   }
+  await pool.drain();
 }

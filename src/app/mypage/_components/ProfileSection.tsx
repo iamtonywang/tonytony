@@ -1,3 +1,4 @@
+import Link from "next/link";
 import PhoneCode from "@/app/PhoneCode";
 import { useLanguage } from "@/lib/language";
 import { useState, type FormEvent } from "react";
@@ -96,7 +97,8 @@ export default function ProfileSection({ summary }: Props) {
 					<button type="button" className={formStyles.edit} disabled={revision === saved}
 						onClick={() => { setEditing(revision); setError(""); setSaved(null); }}>{ko ? "회원정보 수정" : "Edit profile"}</button>
 				)}
-			{!open && revision && revision !== saved && <Withdraw key={revision} revision={revision} />}
+			{!open && revision && <p><Link href="/recover?change=1">{ko?"일반회원 비밀번호 변경":"Customer password change"}</Link></p>}
+            {!open && revision && revision !== saved && <Withdraw key={revision} revision={revision} />}
 		</section>
 	);
 }

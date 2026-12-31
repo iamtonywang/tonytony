@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
     // Left embed only for the owner's inbox. Embedded filters hide unavailable catalog metadata.
     const link = inbox ? "products(slug,product_name)" : "products!inner(slug,product_name)";
     let query = inquiry
-      ? db.from("inquiries").select("content,answer_content,answered_at,created_at," + link).in("inquiry_status", ["active","answered"])
+      ? db.from("inquiries").select("reference:id::text,content,answer_content,answered_at,created_at," + link).in("inquiry_status", ["active","answered"])
       : db.from("reviews").select("content,rating,is_private,created_at," + link).eq("review_status", "active");
     if (!admin) {
       if (inquiry) query = query.eq("user_id", member.userId);
@@ -51,13 +51,13 @@ export async function GET(req: NextRequest) {
       .order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + 20);
     if (result.error || !result.data) throw Error();
     // Bound the outgoing shape even if a future query selects extra columns.
-    type Entry = { content: string; created_at: string; products: { slug: string; product_name: string };
+    type Entry = { reference?:string; content: string; created_at: string; products: { slug: string; product_name: string };
       rating?: number; is_private?: boolean; answer_content?: string; answered_at?: string };
     const items = (result.data as unknown as Entry[]).slice(0,20).map(row => ({
       content: row.content, created_at: row.created_at,
       products: row.products ? { slug: row.products.slug, product_name: row.products.product_name }
         : { slug: "", product_name: "이전 상품 문의" },
-      ...(inquiry ? { answer_content: row.answer_content, answered_at: row.answered_at }
+      ...(inquiry ? { reference:row.reference, answer_content: row.answer_content, answered_at: row.answered_at }
         : { rating: row.rating, is_private: row.is_private }),
     }));
     return reply({ ...base, items, previous, more: result.data.length > 20 });

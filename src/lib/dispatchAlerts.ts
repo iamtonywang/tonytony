@@ -1,4 +1,6 @@
 import "server-only";
+import {randomUUID} from "node:crypto";
+import {sendQueued} from "@/lib/otpQueue";
 import {events,type Kind} from "@/lib/alerts";
 import {sendAlert} from "@/lib/alertTransport";
 import {crmConfigured,sendSms} from "@/lib/alertSms";
@@ -30,7 +32,16 @@ export async function dispatch(request: Request) {
       try {
         if(crmConfigured()){
           const slot=await db.rpc("claim_owner_sms_v1",{p_job:String(job.id)});
-          if(slot.error||slot.data!==true)return "failed";
+          if(slot.error)return "failed";
+          if(slot.data!==true){
+            const token=process.env.OTP_RELAY_TOKEN;
+            if(slot.data!==false || !token || !/^[a-f0-9]{64}$/.test(token) || process.env.OTP_MODE!=="production")return "failed";
+            const extra=await db.rpc("claim_extra_sms_v1",{p_job:String(job.id)});
+            if(extra.error||extra.data!==true)return "failed";
+            const id=randomUUID();
+            const body=JSON.stringify({id,at:Date.now(),kind:"owner-order",test:job.kind==="test"});
+            return await sendQueued(db,token,id,body)?"sent":"failed";
+          }
         }
         return await sendSms(job.kind==="test",String(job.id));
       }catch{return "failed";}

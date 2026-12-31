@@ -8,7 +8,7 @@ export function initialize(db) {
   db.exec("CREATE TABLE claims(id TEXT PRIMARY KEY, at INTEGER NOT NULL, test INTEGER NOT NULL) STRICT; CREATE INDEX recent ON claims(at)");
 }
 
-export function createRelay(db, env, post) {
+export function createRelay(db, env, post, holds=[]) {
   const { OTP_RELAY_TOKEN: token, SOLAPI_API_KEY: key, SOLAPI_API_SECRET: secret,
     SOLAPI_SENDER: sender } = env;
   const pilot=env.OTP_MODE==="pilot";
@@ -20,49 +20,58 @@ export function createRelay(db, env, post) {
       !secret || !/^[!-~]{1,256}$/.test(secret) || !from || !/^(?:0\d{8,10}|1[568]\d{6})$/.test(from)) throw new Error("Invalid OTP configuration");
   db.exec("PRAGMA synchronous=FULL");
   // Commit the one-time claim BEFORE contacting SOLAPI. Keep ambiguous attempts consumed.
-  const claim = db.prepare("INSERT INTO claims(id,at,test) SELECT ?,?,0 WHERE (SELECT count(*) FROM claims WHERE at>?)<10 ON CONFLICT(id) DO NOTHING");
+  const claim = db.prepare("INSERT INTO claims(id,at,test) SELECT ?,?,? WHERE (SELECT count(*) FROM claims WHERE at>? AND test=?)<? ON CONFLICT(id) DO NOTHING");
   function authorization() {
     const date = new Date().toISOString();
     const salt = randomBytes(16).toString("hex");
     const signature = createHmac("sha256",secret).update(date+salt).digest("hex");
     return `HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${signature}`;
   }
+  const orders=!pilot && /^010\d{8}$/.test(env.ORDER_SMS_TO||"");
+  async function wallet(){
+    const check=await post("https://api.solapi.com/cash/v1/balance",{
+      method:"GET",redirect:"error",signal:AbortSignal.timeout(2500),headers:{Authorization:authorization()}
+    });
+    if(!check.ok)throw Error("wallet");
+    const {balance,point,autoRecharge}=await check.json();
+    if(!Number.isSafeInteger(balance)||!Number.isSafeInteger(point)||balance<0||point<0||autoRecharge!==0)throw Error("wallet");
+    return balance+point;
+  }
   let busy=false;
-  return async (body, mac) => {
+  const relay=async (body, mac) => {
     if (typeof mac !== "string" || !/^[0-9a-f]{64}$/.test(mac) ||
         !timingSafeEqual(Buffer.from(mac, "hex"), createHmac("sha256", token).update(body).digest())) return 403;
     let input;
     try { input = JSON.parse(body); } catch { return 400; }
     const {id,at,to,code}=input??{};
+    const order=input?.kind==="owner-order";
+    if(order && (!orders || typeof input.test!=="boolean" || Object.keys(input).length!==4))return 403;
     if(typeof id!=="string" || !/^[a-f0-9-]{36}$/.test(id) ||
-       typeof to!=="string" || !/^010\d{8}$/.test(to) ||
-       typeof code!=="string" || !/^\d{6}$/.test(code) ||
+       (!order && (typeof to!=="string" || !/^010\d{8}$/.test(to) ||
+       typeof code!=="string" || !/^\d{6}$/.test(code))) ||
        !Number.isSafeInteger(at) || Object.keys(input).length!==4) return 400;
     if(pilot && to!==allowed) return 403;
     const now=Date.now();
     if(Math.abs(now-at)>60000) return 403;
     if(busy) return 429;
     db.prepare("DELETE FROM claims WHERE at<=?").run(now-86400000);
-    if(!claim.run(id,now,now-86400000).changes) return 409;
-    const text="[TONYWANG] 인증번호 "+code+" (3분 이내 입력, 타인에게 공유 금지)";
+    const bucket=order?1:0;
+    if(!claim.run(id,now,bucket,now-86400000,bucket,pilot?10:50).changes) return 409;
+    const text=order?(input.test?"[토니왕] 문자 알림 테스트입니다. 실제 주문이 아닙니다.":"[토니왕] 새 구매 요청이 있습니다. 관리자에서 확인하세요."):"[TONYWANG] 인증번호 "+code+" (3분 이내 입력, 타인에게 공유 금지)";
     busy=true;
     try {
-      const check=await post("https://api.solapi.com/cash/v1/balance",{
-        method:"GET",redirect:"error",signal:AbortSignal.timeout(2000),
-        headers:{Authorization:authorization()},
-      });
-      if(!check.ok) return 503;
-      const {balance,point,autoRecharge}=await check.json();
-      // Hold back KRW 120 for the existing order flow, with a KRW 30 per-SMS cushion.
-      if(!Number.isSafeInteger(balance) || !Number.isSafeInteger(point) || balance<0 ||
-         point<0 || autoRecharge!==0 || balance+point<150) return 503;
+      const available=await wallet().catch(()=>null);
+      // Shared across the pool, including ambiguous sends while the balance settles.
+      while(holds.length && holds[0]<=Date.now())holds.shift();
+      if(available===null || available-30*holds.length<(order?30:150))return 503;
+      holds.push(Date.now()+60000);
       const res = await post("https://api.solapi.com/messages/v4/send-many/detail", {
         method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
         headers: {
           "Content-Type": "application/json",
           Authorization: authorization(),
         },
-        body: JSON.stringify({ messages: [{ from, to, type: "SMS", text }], allowDuplicates: false }),
+        body: JSON.stringify({ messages: [{ from, to:order?env.ORDER_SMS_TO:to, type: "SMS", text }], allowDuplicates: false }),
       });
       if (!res.ok) return 502;
       const { failedMessageList, groupInfo: group } = await res.json();
@@ -74,6 +83,11 @@ export function createRelay(db, env, post) {
           (group.status === "COMPLETE" && count.sentSuccess === 1)) ? 200 : 502;
     } catch { return 502; } finally { busy=false; }
   };
+  relay.status=async()=>{
+    db.prepare("DELETE FROM claims WHERE at<=?").run(Date.now()-86400000);
+    return {balance:await wallet(),orders};
+  };
+  return relay;
 }
 
 if (import.meta.main) {

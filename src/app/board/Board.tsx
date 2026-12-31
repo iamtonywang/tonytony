@@ -10,9 +10,16 @@ import styles from "./board.module.css";
 type Kind = "review" | "inquiry";
 type Product = { slug: string; product_name: string };
 type Result = { products: Product[]; previous?: string[]; more: boolean; signedIn: boolean; items: {
-  products: Product; created_at: string; content: string; answer_content?: string;
+  reference?:string; products: Product; created_at: string; content: string; answer_content?: string;
   answered_at?: string; rating?: number; is_private?: boolean;
 }[] };
+
+function inquiryText(text:string) {
+  const match=/^\[교환 문의\] (파손·불량|다른 상품 수령|기타 교환 상담) · 교환 가능 여부와 절차를 안내해 주세요\.$/.exec(text);
+  if (!match) return text;
+  const reason=match[1]==="파손·불량"?"Damaged or defective item":match[1]==="다른 상품 수령"?"Wrong item received":"Other";
+  return "Exchange request · "+reason+". Please advise on eligibility and the exchange process.";
+}
 
 const messages = {
   empty: ["Enter a message.", "내용을 입력해 주세요."],
@@ -175,7 +182,8 @@ function List({ kind, ko }: { kind: Kind; ko: boolean }) {
         <small>{date(row.created_at)} · {inquiry || row.is_private ? ko ? "비공개" : "Private" : ko ? "공개" : "Public"}
           {row.rating && " · " + row.rating + (ko ? "점" : " / 5")}</small>
         <h2>{row.products.slug ? row.products.product_name : ko ? "이전 상품 문의" : "Previous order inquiry"}</h2>
-        <p translate="no">{row.content}</p>
+        {inquiry && row.reference && <small>{ko?"문의":"Inquiry"} #{row.reference}</small>}
+        <p translate="no">{inquiry && !ko ? inquiryText(row.content) : row.content}</p>
         {inquiry && (row.answer_content ? <blockquote>{ko ? "답변" : "Reply"} {row.answered_at && date(row.answered_at)}
           <p translate="no">{row.answer_content}</p></blockquote> : <small>{ko ? "답변 대기" : "Awaiting reply"}</small>)}
       </article>)}

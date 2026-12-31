@@ -118,6 +118,7 @@ export default function LoginForm({destination}: {destination: string}) {
             </button>
 
             <div className={styles.signup}>
+              <Link href="/recover"><Copy en="Find ID or reset password" ko="아이디 찾기 · 비밀번호 재설정" /></Link>
               <p style={{ marginTop: 12 }}>
                 <Link href={accountLink("/signup", destination)}><Copy en="Sign up" ko="회원가입" /></Link>
               </p>

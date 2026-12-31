@@ -1,4 +1,5 @@
 "use client";
+import {refusalLabels,refusalText} from "@/lib/refusal";
 
 import { useLanguage, type Language } from "@/lib/language";
 import { useRef, useState } from "react";
@@ -207,7 +208,7 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
     setNotice("");
     try {
       if (form && detail && detail.actions.includes(choice)) {
-        const body = { orderNumber, action: choice, version: detail.version, reason: form.get("reason"),
+        const body = { orderNumber, action: choice, version: detail.version, reason: choice==="reject" ? "[customer:"+form.get("category")+"] "+form.get("reason") : form.get("reason"),
           carrier: form.get("carrier"), tracking: form.get("tracking") };
         const input = JSON.stringify(body);
         if (submission.current.input !== input) submission.current = { input, key: crypto.randomUUID() };
@@ -241,7 +242,7 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
         <time dateTime={event.at}>{new Date(event.at).toLocaleString(ko ? "ko-KR" : "en-US", {timeZone:"Asia/Seoul"})}</time>
         <strong>{event.action === "refund" ? (ko ? "환불 결과 확인 중" : "Checking refund status") : labels[event.action]}</strong>
         {event.tracking && <Tracking carrier={event.carrier} tracking={event.tracking} collection={event.action==="collect" || event.action==="x_collect"} />}
-        {event.reason && <span>{event.reason}</span>}
+        {event.reason && <span>{event.action==="reject"?refusalText(event.reason,ko):event.reason}</span>}
       </li>)}</ol>}
       {pending && <p>{ko ? "전액 환불 결과를 확인하고 있습니다. 중복 요청하지 마세요." : "We are verifying your full refund. Do not submit another request."}</p>}
       {detail.actions.length > 0 ? <form key={choice} onSubmit={e => { e.preventDefault(); void refresh(new FormData(e.currentTarget)); }}>
@@ -256,7 +257,10 @@ export default function Fulfillment({ orderNumber, admin = false, onUpdate }: { 
           {choice==="x_sendback" && <p>{ko ? "회수한 원상품을 고객에게 반송합니다. 교환 거절 사유를 안내하고 새 반송 운송장을 입력하세요. 재고와 결제 금액은 유지됩니다." : "Send the original item back to the customer. Explain why you declined the exchange and enter a new tracking number. Stock and payment amounts will stay the same."}</p>}
           {pickup && <><label>{ko ? "택배사" : "Carrier"}<input required maxLength={60} name="carrier" /></label>
             <label>{ko ? "운송장 번호" : "Tracking number"}<input required maxLength={100} name="tracking" /></label></>}
-          {choice !== "refund" && <label>{admin ? ko ? "처리 근거 또는 검수 결과" : "Reason or inspection result" : ko ? "요청 사유" : "Reason for request"}<textarea name="reason" maxLength={500} required /></label>}
+          {choice==="reject" && <label>{ko?"고객에게 표시할 거절 사유":"Reason visible to customer"}<select name="category" required defaultValue=""><option value="">{ko?"선택":"Select"}</option>
+            {Object.entries(refusalLabels).map(([key,names])=><option key={key} value={key}>{names[ko?1:0]}</option>)}
+          </select></label>}
+          {choice !== "refund" && <label>{admin ? ko ? "처리 근거 또는 검수 결과" : "Reason or inspection result" : ko ? "요청 사유" : "Reason for request"}<textarea name="reason" maxLength={choice==="reject"?470:500} required /></label>}
           <label><input type="checkbox" required /> {ko ? "주문 전체에 대한 ‘"+title(choice)+"’ 처리를 확인합니다." : "I confirm “"+title(choice)+"” for the entire order."}</label>
           <button disabled={busy} type="submit">{title(choice)}</button>
         </>}

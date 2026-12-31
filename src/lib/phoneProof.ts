@@ -7,9 +7,9 @@ import {cookies} from "next/headers";
 import {NextResponse} from "next/server";
 import {getSupabaseAdminClient} from "@/lib/supabase/admin";
 
-type Purpose = "signup" | "profile";
+type Purpose = "signup" | "profile" | "find" | "reset" | "change";
 async function boundSubject(purpose:Purpose,subject:string) {
-  if(purpose==="signup") return subject;
+  if(purpose!=="profile" && purpose!=="change") return subject;
   const {data,error}=await (await getSupabaseServerReadonlyClient()).auth.getClaims();
   const id=data?.claims?.session_id;
   if(error || typeof id!=="string" || !id) throw Error("Session unavailable");
@@ -19,7 +19,7 @@ function keys(purpose: Purpose, subject: string, phone: string, id: string, code
   const secret=process.env.OTP_HASH_SECRET;
   if(!secret || !/^[a-f0-9]{64}$/.test(secret) || secret===process.env.OTP_RELAY_TOKEN) throw Error("OTP unavailable");
   const mac=(...parts:string[])=>createHmac("sha256",secret).update(JSON.stringify(parts)).digest("hex");
-  return {for_profile:purpose==="profile",challenge:id,mobile_key:mac("phone",phone),address_key:mac("ip",ip),
+  return {for_profile:purpose==="profile" || purpose==="change",challenge:id,mobile_key:mac("phone",phone),address_key:mac("ip",ip),
     context_key:mac("context",purpose,subject),digest_key:mac("otp",id,code)};
 }
 export async function consume(purpose:Purpose,subject:string,phone:string,code:unknown) {

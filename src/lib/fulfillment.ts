@@ -145,6 +145,14 @@ export async function fulfill(req: Request, fixedAction?: string) {
     }
     if (result.state === "denied") return reply(403, "접근 권한 또는 처리 조건을 확인해 주세요.");
     if (result.state !== "ok") return reply(409, "주문 상태가 변경되었습니다. 내역을 다시 조회해 주세요.");
+    // "record" is only for the server after provider reconciliation.
+    if (reading && Array.isArray(result.actions)) {
+      result.actions = result.actions.filter((a:string) => a !== "record");
+      if (!result.refundStatus && Array.isArray(result.events) &&
+          result.events.some((event:{action:string}) => event.action === "reject")) {
+        result.refundStatus = "rejected";
+      }
+    }
     return reply(200, reading ? "" : "처리 내역이 기록되었습니다.", reading ? result : undefined);
   } catch { return pending(); }
 }

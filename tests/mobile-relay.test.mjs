@@ -10,7 +10,7 @@ test("mobile relay accepts one signed domestic code, rejects replay, malformed a
   const token=randomBytes(32).toString("hex");
   let calls=0;
   const relay=createRelay(db,{OTP_MODE:"production",OTP_RELAY_TOKEN:token,SOLAPI_API_KEY:"test",SOLAPI_API_SECRET:"test",SOLAPI_SENDER:"01000000000"},async(url,init)=>{
-    if(url==="https://api.solapi.com/cash/v1/balance") return Response.json({balance:0,point:210,autoRecharge:0});
+    if(url==="https://api.solapi.com/cash/v1/balance") return Response.json({balance:0,point:2200,autoRecharge:0});
     calls++;
     assert.equal(url,"https://api.solapi.com/messages/v4/send-many/detail");
     const {messages}=JSON.parse(init.body);
@@ -29,9 +29,9 @@ test("mobile relay accepts one signed domestic code, rejects replay, malformed a
   for(const patch of [{code:"12345"},{to:"+821000000001"},{text:"test"}]) assert.equal(await send(patch),400);
   assert.equal(await send(),200);
   assert.equal(await send(),409);
-  for(let i=1;i<10;i++) assert.equal(await send({id:randomUUID()}),502);
+  for(let i=1;i<50;i++) assert.equal(await send({id:randomUUID()}),502);
   assert.equal(await send({id:randomUUID()}),409);
-  assert.equal(calls,10);
+  assert.equal(calls,50);
   db.close();
 });
 

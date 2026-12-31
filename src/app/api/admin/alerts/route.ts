@@ -70,7 +70,8 @@ export async function POST(req: Request) {
     if(action==="count") return reply(200,{ok:true,unread:result.unread});
     if(action!=="list") return reply(200,{ok:true,id:result.id});
     const {items,unread,more,settings,devices,pending,failed}=result;
-    return reply(200,{ok:true,items,unread,more,settings,pending,failed,
+    const overview=await db.rpc("sms_overview_v1",{p_actor:owner.userId});
+    return reply(200,{ok:true,items,unread,more,settings,pending,failed,smsOverview:overview.data??null,
       devices:devices.map(({id,time}:{id:string;time:string})=>({id,time})),
       key:pushReady()?process.env.VAPID_PUBLIC_KEY:null,emailReady:emailReady(),emailTestReady:emailTestReady(),smsReady:smsReady()});
   } catch { return reply(503); }
